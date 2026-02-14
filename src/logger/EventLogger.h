@@ -12,8 +12,8 @@ private:
 
     // File system settings
     const char* logPath = "/crash.log";
-    const char* tempPath = "/crash.tmp";
-    const size_t MAX_LOG_SIZE = 5120; // 5KB
+    const char* archivePath = "/crash.archive";
+    const size_t MAX_LOG_SIZE = 51200; // 50KB
 
     void writeToFlash(String entry);
     void rotateLogs();
@@ -28,7 +28,7 @@ public:
     void log(String msg, String timeStr);
     void log(String message);
 
-    String getCrashLogs();
+    void dumpLogs(Print& output);
 };
 
 extern EventLogger Log;

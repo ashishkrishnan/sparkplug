@@ -36,7 +36,10 @@ void WebService::setupWebAPI() {
     });
 
     server.on("/logs", HTTP_GET, [this]() {
-        server.send(200, "text/plain", Log.getCrashLogs());
+        server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        server.send(200, "text/plain", "");
+        Log.dumpLogs(server.client());
+        server.client().stop();
     });
 
     server.begin();

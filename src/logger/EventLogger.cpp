@@ -58,53 +58,43 @@ void EventLogger::writeToFlash(String entry) {
 }
 
 void EventLogger::rotateLogs() {
-    // 1. Rename current to temp
-    if (LittleFS.exists(tempPath)) {
-        LittleFS.remove(tempPath);
+    // 1. Remove old archive if it exists
+    if (LittleFS.exists(archivePath)) {
+        LittleFS.remove(archivePath);
     }
-    LittleFS.rename(logPath, tempPath);
+    
+    // 2. Rename current active log to archive
+    // This instantly "archives" the current ~50KB of logs
+    LittleFS.rename(logPath, archivePath);
+    
+    // 3. The next writeToFlash call will automatically create a new fresh logPath file
+}
 
-    File tempFile = LittleFS.open(tempPath, FILE_READ);
-    File newFile = LittleFS.open(logPath, FILE_WRITE);
-
-    if (!tempFile || !newFile) {
-        Serial.println("Error rotating logs");
-        if (tempFile) tempFile.close();
-        if (newFile) newFile.close();
+void EventLogger::dumpLogs(Print& output) {
+    if (!LittleFS.exists(logPath) && !LittleFS.exists(archivePath)) {
+        output.println("No logs found.");
         return;
     }
 
-    // 2. Skip the oldest ~20% (1KB) to reduce size
-    size_t toSkip = 1024;
-    while (tempFile.available() && tempFile.position() < toSkip) {
-        tempFile.read(); // Discard bytes
-    }
-    // Read until next newline to avoid partial lines
-    if (tempFile.available()) {
-        tempFile.readStringUntil('\n');
-    }
-
-    // 3. Copy the rest
-    while (tempFile.available()) {
-        newFile.write(tempFile.read());
+    // 1. Stream the Archive (Oldest logs) first
+    if (LittleFS.exists(archivePath)) {
+        File archive = LittleFS.open(archivePath, FILE_READ);
+        if (archive) {
+            while (archive.available()) {
+                output.write(archive.read());
+            }
+            archive.close();
+        }
     }
 
-    tempFile.close();
-    newFile.close();
-    LittleFS.remove(tempPath);
-}
-
-String EventLogger::getCrashLogs() {
-    if (!LittleFS.exists(logPath)) {
-        return "No logs found.";
+    // 2. Stream the Active Log (Newest logs) second
+    if (LittleFS.exists(logPath)) {
+        File current = LittleFS.open(logPath, FILE_READ);
+        if (current) {
+            while (current.available()) {
+                output.write(current.read());
+            }
+            current.close();
+        }
     }
-
-    File file = LittleFS.open(logPath, FILE_READ);
-    if (!file) {
-        return "Failed to open logs.";
-    }
-
-    String content = file.readString();
-    file.close();
-    return content;
 }
