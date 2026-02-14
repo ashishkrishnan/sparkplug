@@ -35,6 +35,10 @@ void WebService::setupWebAPI() {
         DebugRouter::handleType(server, hwKb);
     });
 
+    server.on("/logs", HTTP_GET, [this]() {
+        server.send(200, "text/plain", Log.getCrashLogs());
+    });
+
     server.begin();
     Log.log("[WebService] Service Ready!");
 }

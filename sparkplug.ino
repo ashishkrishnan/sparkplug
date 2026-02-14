@@ -31,6 +31,7 @@ void onWolRequest(String os, String strategy);
 
 void setup() {
     Serial.begin(115200);
+    Log.setup(); // Initialize File System and Logger first
     hwKb.init();
     delay(2000);
 

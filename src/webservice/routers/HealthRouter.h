@@ -54,7 +54,7 @@ public:
         json += "}";
         json += "},";
 
-        json += "\"logs\": " + Log.getLogsAsJson();
+        json += "\"last_reset\": \"" + system_info.getResetReason() + "\"";
 
         json += "}";
 
