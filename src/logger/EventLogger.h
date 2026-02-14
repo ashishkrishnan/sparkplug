@@ -11,8 +11,8 @@ private:
     std::function<String()> timeProvider = []() { return String("Sparkplug"); };
 
     // File system settings
-    const char* logPath = "/crash.log";
-    const char* archivePath = "/crash.archive";
+    const char* logPath = "/events.log";
+    const char* archivePath = "/events.archive";
     const size_t MAX_LOG_SIZE = 51200; // 50KB
 
     void writeToFlash(String entry);
