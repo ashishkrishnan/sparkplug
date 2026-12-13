@@ -1,4 +1,5 @@
 #include "boot.h"
+#include "BootStrategy.h"
 #include "../config/config.h"
 #include "../logger/EventLogger.h"
 
@@ -64,9 +65,9 @@ void Boot::update() {
                 return;
             }
 
-            if (_strategy == "aggressive") {
+            if (_strategy == BootStrategy::AGGRESSIVE) {
                 tapWhileWaiting(KEY_SHIFT);
-            } else if (_strategy == "hold") {
+            } else if (_strategy == BootStrategy::HOLD) {
                 // Any key stops the boot menu countdown; Home is harmless to repeat.
                 tapWhileWaiting(KEY_HOME);
             }
@@ -106,7 +107,7 @@ void Boot::tapWhileWaiting(uint8_t key) {
 void Boot::performNavigation() {
     Log.log("[Boot] Navigating Menu...");
 
-    if (_strategy == "hold") {
+    if (_strategy == BootStrategy::HOLD) {
         // Start from the top entry, whatever the menu had highlighted.
         _kb->pressKey(KEY_HOME);
         delay(150); _kb->releaseAll(); delay(350);

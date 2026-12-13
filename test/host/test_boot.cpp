@@ -2,6 +2,7 @@
 #include "testing.h"
 #include "mocks/MockKeyboard.h"
 #include "../../src/boot/boot.h"
+#include "../../src/boot/BootStrategy.h"
 #include "../../src/config/config.h"
 
 static const unsigned long COOLDOWN_MILLIS = COOLDOWN_PERIOD_IN_SECONDS * 1000;
@@ -159,4 +160,20 @@ TEST(shutdown_lock_can_be_extended) {
     boot.update();
     CHECK(!boot.isBusy());
     CHECK(boot.isCoolingDown());
+}
+
+TEST(strategy_list_contains_every_strategy_and_the_configured_default) {
+    CHECK(BootStrategy::COUNT == 3);
+    CHECK(BootStrategy::isKnown(BootStrategy::STANDARD));
+    CHECK(BootStrategy::isKnown(BootStrategy::AGGRESSIVE));
+    CHECK(BootStrategy::isKnown(BootStrategy::HOLD));
+    CHECK(BootStrategy::isKnown(DEFAULT_BOOT_STRATEGY));
+    CHECK(!BootStrategy::isKnown("unknown"));
+}
+
+TEST(strategy_descriptions_are_safe_to_embed_in_json) {
+    for (const BootStrategy::Info &strategy : BootStrategy::ALL) {
+        CHECK(strlen(strategy.description) > 0);
+        CHECK(strpbrk(strategy.description, "\"\\\n") == nullptr);
+    }
 }

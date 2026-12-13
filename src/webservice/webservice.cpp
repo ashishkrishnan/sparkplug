@@ -5,6 +5,7 @@
 #include "routers/WakeRouter.h"
 #include "routers/ShutdownRouter.h"
 #include "routers/DebugRouter.h"
+#include "routers/StrategiesRouter.h"
 
 WebService::WebService() : server(HTTP_PORT) {
 }
@@ -25,6 +26,10 @@ void WebService::setupWebAPI(Connectivity &network, IKeyboard &keyboard) {
 
     server.on("/shutdown", HTTP_ANY, [this]() {
         ShutdownRouter::handle(server);
+    });
+
+    server.on("/strategies", HTTP_GET, [this]() {
+        StrategiesRouter::handle(server);
     });
 
     server.on("/debug/type", HTTP_GET, [this]() {
