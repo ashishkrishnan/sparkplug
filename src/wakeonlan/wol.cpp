@@ -1,20 +1,13 @@
-#ifndef WOL_CPP
-#define WOL_CPP
-
 #include "wol.h"
 
-#include <utility>
-#include "../system/systeminfo.h"
+#include "../config/config.h"
 #include "../logger/EventLogger.h"
-#include "../connectivity/connectivity.h"
-
-extern Connectivity network;
 
 Wol::Wol() {
     memset(_systemMac, 0, 6);
 }
 
-void Wol::setupWol(WakeCallback onWakeUpCallback) {
+void Wol::setupWol(WakeCallback onWakeUpCallback, IConnection &network) {
     onWakeUp = onWakeUpCallback;
     Udp.begin(WOL_PORT);
     network.getMacBytes(_systemMac);
@@ -53,5 +46,3 @@ void Wol::handleWolLoop() {
         if (onWakeUp) onWakeUp(OS_NAME_PRIMARY, DEFAULT_BOOT_STRATEGY);
     }
 }
-
-#endif

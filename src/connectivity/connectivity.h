@@ -13,7 +13,7 @@ public:
     virtual bool isTargetPCAlive() = 0;
     virtual String getIpAddress() = 0;
     virtual String getMacAddress() = 0;
-    virtual void getMacBytes(uint8_t* buf);
+    virtual void getMacBytes(uint8_t* buf) = 0;
     virtual long getWifiSignalStrength() = 0;
 };
 

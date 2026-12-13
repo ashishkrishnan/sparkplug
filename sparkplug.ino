@@ -56,9 +56,9 @@ void setup() {
     system_manager.setup(&power, bootSystem, &safety);
 
     wol = new Wol();
-    wol->setupWol(onWolRequest);
+    wol->setupWol(onWolRequest, network);
 
-    web_service.setupWebAPI();
+    web_service.setupWebAPI(network, hwKb);
 
     Log.log("[Sparkplug] Boot Complete - All systems go!");
 #endif

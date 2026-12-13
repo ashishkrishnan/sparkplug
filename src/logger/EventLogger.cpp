@@ -1,4 +1,5 @@
 #include "EventLogger.h"
+#include "../system/systeminfo.h"
 
 EventLogger Log;
 
@@ -9,24 +10,8 @@ void EventLogger::setup() {
     }
 
     // Log the boot reason immediately
-    esp_reset_reason_t reason = esp_reset_reason();
-    String reasonStr;
-    switch (reason) {
-        case ESP_RST_POWERON: reasonStr = "Power On"; break;
-        case ESP_RST_EXT: reasonStr = "External Pin"; break;
-        case ESP_RST_SW: reasonStr = "Software Reset"; break;
-        case ESP_RST_PANIC: reasonStr = "Exception/Panic"; break;
-        case ESP_RST_INT_WDT: reasonStr = "Interrupt WDT"; break;
-        case ESP_RST_TASK_WDT: reasonStr = "Task WDT"; break;
-        case ESP_RST_WDT: reasonStr = "Other WDT"; break;
-        case ESP_RST_DEEPSLEEP: reasonStr = "Deep Sleep Exit"; break;
-        case ESP_RST_BROWNOUT: reasonStr = "Brownout"; break;
-        case ESP_RST_SDIO: reasonStr = "SDIO"; break;
-        default: reasonStr = "Unknown"; break;
-    }
-    
     // We can't use the timeProvider yet if it depends on NTP, but we can log the event
-    String entry = "[BOOT] System Started. Reset Reason: " + reasonStr;
+    String entry = "[BOOT] System Started. Reset Reason: " + system_info.getResetReason();
     Serial.println(entry);
     writeToFlash(entry);
 }

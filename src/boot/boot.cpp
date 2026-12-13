@@ -1,9 +1,5 @@
-#ifndef BOOT_CPP_H
-#define BOOT_CPP_H
-
 #include "boot.h"
 #include "../config/config.h"
-#include "keyboard/usbkeyboard.h"
 #include "../logger/EventLogger.h"
 
 Boot::Boot(IKeyboard *kb) : _kb(kb) {
@@ -93,7 +89,7 @@ void Boot::update() {
             }
             break;
 
-            case NAVIGATING:
+        case NAVIGATING:
             break;
     }
 }
@@ -115,5 +111,3 @@ void Boot::performNavigation() {
     }
     Log.log("[Boot] Success. Selected " + _targetOs);
 }
-
-#endif //BOOT_CPP_H

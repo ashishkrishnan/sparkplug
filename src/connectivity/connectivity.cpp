@@ -1,8 +1,5 @@
-#ifndef CONNECTIVITY_CPP
-#define CONNECTIVITY_CPP
-
 #include "connectivity.h"
-#include "../../src/config/config.h"
+#include "../config/config.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <ArduinoOTA.h>
@@ -54,5 +51,3 @@ String Connectivity::getMacAddress() {
 void Connectivity::getMacBytes(uint8_t *buf) {
     WiFi.macAddress(buf);
 }
-
-#endif

@@ -2,11 +2,11 @@
 #define DEBUG_ROUTER_H
 
 #include <WebServer.h>
-#include "../../boot/keyboard/usbkeyboard.h"
+#include "../../boot/keyboard/IKeyboard.h"
 
 class DebugRouter {
 public:
-    static void handleType(WebServer &server, USBKeyboard &hwKb) {
+    static void handleType(WebServer &server, IKeyboard &hwKb) {
         if (!server.hasArg("key")) {
             server.send(400, "text/plain", "Missing 'key'");
             return;
@@ -19,6 +19,7 @@ public:
         if (keyName == "shift") keyCode = KEY_SHIFT;
         else if (keyName == "enter") keyCode = KEY_ENTER;
         else if (keyName == "esc") keyCode = KEY_ESCAPE;
+        else if (keyName == "back") keyCode = KEY_BACK;
         else if (keyName == "win") keyCode = KEY_GUI;
         else if (keyName == "down") keyCode = KEY_DOWN;
         else if (keyName == "up") keyCode = KEY_UP;

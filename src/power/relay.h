@@ -2,7 +2,7 @@
 #define RELAY_H
 #include "IRelay.h"
 #include "Arduino.h"
-#include "../../src/config/config.h"
+#include "../config/config.h"
 
 class Relay : public IRelay {
     public:

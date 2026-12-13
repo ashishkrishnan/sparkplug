@@ -2,6 +2,7 @@
 #define WOL_H
 #include <Arduino.h>
 #include <WiFiUdp.h>
+#include "../connectivity/connectivity.h"
 
 typedef void (*WakeCallback)(String, String);
 
@@ -11,14 +12,14 @@ typedef void (*WakeCallback)(String, String);
 class Wol {
 private:
     WiFiUDP Udp;
-    WakeCallback onWakeUp;
+    WakeCallback onWakeUp = nullptr;
     byte packetBuffer[102];
     uint8_t _systemMac[6];
 
 public:
     Wol();
 
-    void setupWol(WakeCallback onWakeUpCallback);
+    void setupWol(WakeCallback onWakeUpCallback, IConnection &network);
 
     void handleWolLoop();
 };

@@ -57,7 +57,7 @@ public:
     }
 
     CommandResult triggerShutdown(String source = "Unknown") {
-        Log.log("[Manager] Shutdown Request for" + source);
+        Log.log("[Manager] Shutdown Request from " + source);
 
         if (!_safety->isThermalSafe()) {
             return CommandResult::THERMAL_UNSAFE;

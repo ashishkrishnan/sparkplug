@@ -1,26 +1,22 @@
 #include "webservice.h"
-#include "../../src/config/config.h"
-#include "../../src/connectivity/connectivity.h"
-#include "../boot/keyboard/usbkeyboard.h"
-#include "../../src/boot/boot.h"
+#include "../config/config.h"
 
 #include "routers/HealthRouter.h"
 #include "routers/WakeRouter.h"
 #include "routers/ShutdownRouter.h"
 #include "routers/DebugRouter.h"
 
-extern Connectivity network;
-extern USBKeyboard hwKb;
-extern Boot *bootSystem;
-
 WebService::WebService() : server(HTTP_PORT) {
 }
 
-void WebService::setupWebAPI() {
+void WebService::setupWebAPI(Connectivity &network, IKeyboard &keyboard) {
+    _network = &network;
+    _keyboard = &keyboard;
+
     Log.log("[Webservice] WebService Starting");
 
     server.on("/health", HTTP_GET, [this]() {
-        HealthRouter::handle(server, network);
+        HealthRouter::handle(server, *_network);
     });
 
     server.on("/wake", HTTP_ANY, [this]() {
@@ -32,7 +28,7 @@ void WebService::setupWebAPI() {
     });
 
     server.on("/debug/type", HTTP_GET, [this]() {
-        DebugRouter::handleType(server, hwKb);
+        DebugRouter::handleType(server, *_keyboard);
     });
 
     server.on("/logs", HTTP_GET, [this]() {
@@ -49,4 +45,3 @@ void WebService::setupWebAPI() {
 void WebService::handleWebAPILoop() {
     server.handleClient();
 }
-
