@@ -4,7 +4,7 @@ Note: A script to flash via CLI is WIP.
 
 ### Step 1: Wifi Configuration
 
-Edit `src/wifi/wifi.h` to match your network:
+Copy `src/config/wifi.h.example` to `src/config/wifi.h` and edit it to match your network (`wifi.h` is gitignored):
 ```cpp
 static const char* LOCAL_WIFI_SSID = "<Your Wifi SSID>";
 static const char* SECRET_WIFI_PASSWORD = "<Your Wifi Password>";
@@ -34,19 +34,32 @@ static const char* TARGET_PC_IP_ADDRESS = "192.168.0.10";
 
 ##### Advanced
 ```cpp
-static uint8_t VIRTUAL_MAC_HEX_PRIMARY = 0xAA; (Used for WoL OS selector for KVM-over-ip interface or general purposes)
-static uint8_t VIRTUAL_MAC_HEX_SECONDARY = 0xBB; (Used for WoL OS selector for KVM-over-ip interface or general purposes)
+static constexpr uint8_t VIRTUAL_MAC_HEX_PRIMARY = 0xAA; // Used for WoL OS selector for KVM-over-ip interface or general purposes
+static constexpr uint8_t VIRTUAL_MAC_HEX_SECONDARY = 0xBB; // Used for WoL OS selector for KVM-over-ip interface or general purposes
 
-static const char* DEFAULT_BOOT_STRATEGY = "standard"; // or aggressive
+static const char* DEFAULT_BOOT_STRATEGY = "standard"; // or aggressive, or hold
+static constexpr unsigned long HARD_POWER_OFF_PRESS_IN_MILLIS = 6000; // power button hold time for /shutdown?hard=true
 
 // ESP Configuration
 static constexpr uint8_t PIN_RELAY = 4; // GPIO PIN on ESP32 for data
 static const float MAX_TEMP_C = 85.0;
 
+// Target PC state detection
+static constexpr int PIN_POWER_SENSE = -1; // GPIO that is active while the PC is powered. -1 = use ping instead
+static constexpr bool POWER_SENSE_ACTIVE_HIGH = true;
+static constexpr int PING_ATTEMPTS = 2; // each failed attempt blocks for ~1 second
+
+// Wifi
+static constexpr unsigned long WIFI_CONNECT_TIMEOUT_IN_SECONDS = 30; // boot continues without WiFi after this
+static constexpr unsigned long WIFI_RECONNECT_INTERVAL_IN_SECONDS = 30;
+
 // Web server
 static constexpr int HTTP_PORT = 80;
-static constexpr int MAX_LOGS = 200;
 static constexpr int WOL_PORT = 9;
+
+// Optional SecureOn password for magic packets (off by default)
+static constexpr bool WOL_REQUIRE_SECUREON_PASSWORD = false;
+static constexpr uint8_t WOL_SECUREON_PASSWORD[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 static const char* NTP_SERVER    = "pool.ntp.org";
 
@@ -58,6 +71,11 @@ constexpr unsigned long COOLDOWN_PERIOD_IN_SECONDS = 60;
 > In-case of a rare situation, where the virtual mac address matches the real device mac on your network, use the config to play around with a new suffix.
 > https://github.com/ashishkrishnan/sparkplug/pull/18
 
+
+> [!IMPORTANT]
+> **How Sparkplug knows whether the PC is on.** By default it pings `TARGET_PC_IP_ADDRESS`. A PC that is on but does not answer ping
+> (Windows blocks ping by default, the OS is still booting, or the IP changed) looks "offline", and a `/wake` would then press the power button of a running PC.
+> Either make sure the target answers ping, or wire a power-sense signal and set `PIN_POWER_SENSE` (see the README wiring section).
 
 ### Step 3: Manual Flashing via Arduino IDE
 
@@ -77,7 +95,7 @@ constexpr unsigned long COOLDOWN_PERIOD_IN_SECONDS = 60;
 
 *   Go to **Tools** -> **Manage Libraries**.
 
-*   Search for and install: **ESPPing** (by Dvvrall).
+*   Search for and install: **ESPping** (by dvarrel).
 
 
 #### 2\. Board Configuration (Critical)
@@ -113,9 +131,7 @@ Because you are using the **N8R8** (8MB Flash / 8MB OPI PSRAM) version of the S3
 
 1.  Open the project file (e.g., Sparkplug.ino) in Arduino IDE.
 
-2.  Navigate to the local.h tab (or file).
-
-3.  Make sure you have the configs updated as per details above.
+2.  Make sure `src/config/wifi.h` and `src/config/config.h` are updated as per the details above (edit them in any text editor; the Arduino IDE does not show files under `src/` as tabs).
 
 
 #### 4\. Upload
@@ -131,3 +147,14 @@ Because you are using the **N8R8** (8MB Flash / 8MB OPI PSRAM) version of the S3
 5. Click on Compile
 
 6. start uploading
+
+
+### Alternative: PlatformIO
+
+`platformio.ini` pins the same Arduino-ESP32 core (3.3.7) and the N8R8 board settings:
+
+```bash
+pio run -e esp32-s3-devkitc-1
+pio run -e esp32-s3-devkitc-1 -t upload
+pio device monitor
+```

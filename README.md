@@ -36,8 +36,8 @@ Unlike traditional Wake-on-LAN solutions, which are often unreliable due to driv
 
 * **Universal & reliable Wake-on-LAN (WoL):** Remotely power on your PC and select your target OS using standard WoL on the terminal or even KVM-over-IP interfaces. Sparkplug intercepts magic packets and selects which OS to boot. <a href="#wol">More details</a>.
 * **Reliable OS selector:** Use predefined keyboard input to navigate your primary or secondary os (e.g., ubuntu or windows)
-* **Shutdown:** Safely shuts down your PC.
-* **Thermal Guard:** Monitors internal temperature. If the Sparkplug exceeds **85°C**, it locks out all controls to prevent hardware damage.
+* **Shutdown:** Safely shuts down your PC, or forces a frozen one off with a long press of the power button (`hard=true`).
+* **Thermal Guard:** Monitors internal temperature. If the Sparkplug exceeds **85°C**, it refuses to wake the PC. Shutdown stays available.
 * **Safety protocols:** Prevents any accidental shutdown or wake-ups if Sparkplug detects an ongoing sequence or is in cooldown period.
 * **Realtime Health Monitoring**: Provides observability for hardware state and software sequences.
 * **Debug Mode**: Has a debug mode for testing if your motherboard or OS settings are HID compliant.
@@ -74,10 +74,14 @@ Notes:
 <br> `http://<sparkplug>/wake?os=ubuntu`
 
 - Use `strategy=aggressive` if HID is disabled during POST (power on self test) for some motherboards.
+- Use `strategy=hold` if the boot menu timing varies or GRUB remembers the last booted entry. It taps Home while waiting, so the menu countdown stops as soon as the menu appears, then selects from the top entry.
 - Use `force=true` to wake up during the cooldown period (configurable time period after a recent wake/shutdown)
+- `http://<sparkplug>/strategies` lists all strategies with a description of each.
 
 #### Shutdown
 `http://<sparkplug>/shutdown`
+<br> `http://<sparkplug>/shutdown?force=true` (skip the cooldown period)
+<br> `http://<sparkplug>/shutdown?hard=true` (hold the power button ~6 seconds to cut power to a frozen PC. Unsaved work is lost.)
 
 #### Health:
 `http://<sparkplug>/health`
@@ -87,6 +91,9 @@ Note: API auto-refreshes every 30 seconds configurable or call with query parame
 <br>*Debug*: <br>`http://<sparkplug>/debug/type?key=a`
 
 Note: Use this if you want to test if the Sparkplug is getting detected as a keyboard.
+
+#### Logs:
+`http://<sparkplug>/logs`
 
 > [!IMPORTANT]
 > Check [API Documentation](/docs/api-docs.md) for more information
@@ -121,6 +128,12 @@ Note: Use this if you want to test if the Sparkplug is getting detected as a key
 | **GPIO 4** | Relay IN                | Signal Pin. |
 | *(None)* | Relay COM               | Connect to Motherboard **PWR_SW (+)** |
 | *(None)* | Relay NO                | Connect to Motherboard **PWR_SW (-)** |
+| *Any free GPIO (optional)* | Power-sense signal | A signal that is high while the PC is on, e.g. **PWR_LED (+)** or USB 5V. Set `PIN_POWER_SENSE` in `config.h`. |
+
+> [!IMPORTANT]
+> **Power sense is optional but recommended.** Without it, Sparkplug decides whether the PC is on by pinging it. A running PC that does not answer ping
+> (Windows blocks ping by default) looks "offline", so a wake request would press its power button.
+> ESP32 GPIOs are **3.3V only**: bring a 5V signal down with a resistor divider or an optocoupler before connecting it.
 
 ### 3. USB Connection
 Connect the 9-pin internal cable to the ESP32 port labeled **USB** (or OTG).
@@ -130,9 +143,9 @@ Connect the 9-pin internal cable to the ESP32 port labeled **USB** (or OTG).
 
 ## 💻 Software Prerequisites
 
-* Arduino IDE
+* Arduino IDE with ESP32 board support **3.x** (or PlatformIO, which reads `platformio.ini`)
 * **Arduino Libraries:**
-  * `ESPPing` (Install via Arduino Library Manager)
+  * `ESPping` by dvarrel (Install via Arduino Library Manager)
   * *Note: ESP32, WiFi, and ESPmDNS are built-in.*
 
 ---
@@ -143,7 +156,7 @@ Connect the 9-pin internal cable to the ESP32 port labeled **USB** (or OTG).
 Note: A script to flash via CLI is WIP.
 
 ### Step 1: Your Wifi Name & Password
-Edit `src/config/wifi.h` to match your network:
+Copy `src/config/wifi.h.example` to `src/config/wifi.h` and edit it to match your network:
 
 ```cpp
 static const char* LOCAL_WIFI_SSID = "<Your Wifi SSID>";
@@ -170,6 +183,14 @@ static const char* TARGET_PC_IP_ADDRESS = "192.168.0.10";
 
 ### Step 3: Manual Flashing via Arduino IDE
 Download Arduino IDE and follow [Instructions](/docs/flashing-guidelines.md) here.
+
+## 🧪 Tests
+
+The hardware-independent logic (boot state machine, wake/shutdown safety checks, magic-packet parsing) has unit tests that run on your computer. No board needed:
+
+```bash
+make -C test/host
+```
 
 <a id="why"></a>
 ## Why? ##
@@ -201,6 +222,6 @@ Based on my personal "exhausting" troubleshooting experience with the ASUS AM5 b
 
 *   **OS Independence**: It physically triggers the motherboard power headers, bypassing drivers, BIOS tables, and kernel versions entirely.
 
-*   **State Verification**: Unlike WoL, it can actively verify if the machine is actually on or off (via ping) before attempting an action.
+*   **State Verification**: Unlike WoL, it can actively verify if the machine is actually on or off (via ping or a power-sense pin) before attempting an action.
 
-*   **Force Reset**: It can simulate a long-press on the power button to hard-reset a frozen machine—something software-based methods simply cannot do.
+*   **Force Reset**: It can simulate a long-press on the power button to hard power-off a frozen machine—something software-based methods simply cannot do.
