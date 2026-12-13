@@ -42,6 +42,15 @@ namespace WolPacket {
         return true;
     }
 
+    constexpr size_t PASSWORD_LENGTH = 6;
+    constexpr size_t MAX_PACKET_SIZE = MAGIC_PACKET_SIZE + PASSWORD_LENGTH;
+
+    /** SecureOn: the 6 bytes that follow the 16 MAC repetitions. */
+    inline bool hasPassword(const uint8_t *packet, size_t length, const uint8_t *password) {
+        if (length < MAX_PACKET_SIZE) return false;
+        return memcmp(packet + MAGIC_PACKET_SIZE, password, PASSWORD_LENGTH) == 0;
+    }
+
     /**
      * Virtual MACs are the device MAC with the last byte replaced by a suffix.
      * They win over the real MAC if a suffix happens to equal the real last byte.

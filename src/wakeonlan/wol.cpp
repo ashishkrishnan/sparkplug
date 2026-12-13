@@ -25,6 +25,11 @@ void Wol::handleWolLoop() {
                                            VIRTUAL_MAC_HEX_PRIMARY, VIRTUAL_MAC_HEX_SECONDARY);
     if (target == WolTarget::None || !onWakeUp) return;
 
+    if (WOL_REQUIRE_SECUREON_PASSWORD && !WolPacket::hasPassword(packetBuffer, bytesRead, WOL_SECUREON_PASSWORD)) {
+        Log.log("[WoL] Magic packet rejected: SecureOn password missing or wrong");
+        return;
+    }
+
     const char *os = (target == WolTarget::Secondary) ? OS_NAME_SECONDARY : OS_NAME_PRIMARY;
     onWakeUp(os, DEFAULT_BOOT_STRATEGY);
 }

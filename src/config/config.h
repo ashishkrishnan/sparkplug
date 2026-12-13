@@ -59,6 +59,10 @@ static constexpr int HTTP_PORT = 80;
 
 // Wake-on-Lan
 static constexpr int WOL_PORT = 9;
+// Optional: only accept magic packets that carry this 6-byte SecureOn password
+// (most WoL apps have a "SecureOn" / "password" field). Off by default.
+static constexpr bool WOL_REQUIRE_SECUREON_PASSWORD = false;
+static constexpr uint8_t WOL_SECUREON_PASSWORD[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 // Time
 static const char* NTP_SERVER    = "pool.ntp.org";

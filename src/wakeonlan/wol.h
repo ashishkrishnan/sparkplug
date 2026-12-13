@@ -14,7 +14,7 @@ class Wol {
 private:
     WiFiUDP Udp;
     WakeCallback onWakeUp = nullptr;
-    byte packetBuffer[WolPacket::MAGIC_PACKET_SIZE];
+    byte packetBuffer[WolPacket::MAX_PACKET_SIZE];
     uint8_t _systemMac[6];
 
 public:

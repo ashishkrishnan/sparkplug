@@ -71,3 +71,16 @@ TEST(wol_packet_with_trailing_secureon_password_is_accepted) {
 
     CHECK(classify(packet) == WolTarget::DeviceMac);
 }
+
+TEST(wol_secureon_password_must_be_present_and_match) {
+    const uint8_t password[6] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
+    std::vector<uint8_t> packet = magicPacketFor(DEVICE_MAC);
+
+    CHECK(!WolPacket::hasPassword(packet.data(), packet.size(), password));
+
+    packet.insert(packet.end(), password, password + 6);
+    CHECK(WolPacket::hasPassword(packet.data(), packet.size(), password));
+
+    packet.back() ^= 0x01;
+    CHECK(!WolPacket::hasPassword(packet.data(), packet.size(), password));
+}
