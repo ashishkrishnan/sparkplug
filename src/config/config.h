@@ -45,6 +45,11 @@ static constexpr int POWER_SENSE_SAMPLE_INTERVAL_IN_MILLIS = 10;
 // Each failed ping attempt blocks for ~1 second; the first reply ends the check.
 static constexpr int PING_ATTEMPTS = 2;
 
+// Wifi
+// Boot continues without WiFi after this long; reconnection keeps being retried in the background.
+static constexpr unsigned long WIFI_CONNECT_TIMEOUT_IN_SECONDS = 30;
+static constexpr unsigned long WIFI_RECONNECT_INTERVAL_IN_SECONDS = 30;
+
 // Web server
 static constexpr int HTTP_PORT = 80;
 

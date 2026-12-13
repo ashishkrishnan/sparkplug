@@ -8,9 +8,24 @@
 #include "../logger/EventLogger.h"
 
 void Connectivity::setupWifi() {
+    WiFi.mode(WIFI_STA);
     WiFi.setHostname(HOSTNAME);
+    WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASS);
-    while (WiFi.status() != WL_CONNECTED) delay(500);
+
+    unsigned long start = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - start < WIFI_CONNECT_TIMEOUT_IN_SECONDS * 1000) {
+        delay(500);
+    }
+
+    _wasConnected = (WiFi.status() == WL_CONNECTED);
+    _lastReconnectAttempt = millis();
+    if (!_wasConnected) {
+        // Keep booting: the relay and keyboard must stay in a known state, and
+        // handleConnectivityLoop() keeps retrying in the background.
+        Log.log("[Connectivity] WiFi not connected after " + String(WIFI_CONNECT_TIMEOUT_IN_SECONDS) +
+                "s. Continuing boot and retrying in the background");
+    }
 }
 
 void Connectivity::setupHostName() {
@@ -21,6 +36,20 @@ void Connectivity::setupHostName() {
 
 void Connectivity::handleConnectivityLoop() {
     ArduinoOTA.handle();
+
+    bool connected = (WiFi.status() == WL_CONNECTED);
+    if (connected != _wasConnected) {
+        Log.log(connected
+                    ? "[Connectivity] WiFi connected. IP " + getIpAddress()
+                    : String("[Connectivity] WiFi connection lost"));
+        _wasConnected = connected;
+        _lastReconnectAttempt = millis();
+    }
+
+    if (!connected && millis() - _lastReconnectAttempt >= WIFI_RECONNECT_INTERVAL_IN_SECONDS * 1000) {
+        _lastReconnectAttempt = millis();
+        WiFi.reconnect();
+    }
 }
 
 bool Connectivity::isTargetPCAlive() {

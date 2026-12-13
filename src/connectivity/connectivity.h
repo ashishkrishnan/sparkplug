@@ -30,6 +30,10 @@ public:
     void getMacBytes(uint8_t* buf) override;
 
     long getWifiSignalStrength() override;
+
+private:
+    bool _wasConnected = false;
+    unsigned long _lastReconnectAttempt = 0;
 };
 
 #endif
