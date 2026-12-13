@@ -65,5 +65,8 @@ void loop() {
 
 void onWolRequest(String os, String strategy) {
     Log.log("[WoL] Received Wake-on-Lan request for " + os);
-    system_manager.triggerWake(os, strategy, false, "WoL");
+    CommandResult result = system_manager.triggerWake(os, strategy, false, "WoL");
+    if (result != CommandResult::SUCCESS) {
+        Log.log("[WoL] Wake request not executed: " + String(toString(result)));
+    }
 }

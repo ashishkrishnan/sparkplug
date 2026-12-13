@@ -15,6 +15,18 @@ enum class CommandResult {
     ALREADY_OFFLINE
 };
 
+inline const char *toString(CommandResult result) {
+    switch (result) {
+        case CommandResult::SUCCESS: return "success";
+        case CommandResult::BUSY: return "busy";
+        case CommandResult::COOLING_DOWN: return "cooling down";
+        case CommandResult::THERMAL_UNSAFE: return "thermal limit exceeded";
+        case CommandResult::ALREADY_ONLINE: return "target already online";
+        case CommandResult::ALREADY_OFFLINE: return "target already offline";
+    }
+    return "unknown";
+}
+
 class SystemManager {
 private:
     Power *_power = nullptr;

@@ -16,33 +16,15 @@ void Wol::setupWol(WakeCallback onWakeUpCallback, IConnection &network) {
 
 void Wol::handleWolLoop() {
     int packetSize = Udp.parsePacket();
-    if (packetSize < 102) return;
+    if (packetSize < (int) WolPacket::MAGIC_PACKET_SIZE) return;
 
-    Udp.read(packetBuffer, 102);
+    int bytesRead = Udp.read(packetBuffer, sizeof(packetBuffer));
+    if (bytesRead < 0) return;
 
-    for (int i = 0; i < 6; i++) {
-        if (packetBuffer[i] != 0xFF) return;
-    }
+    WolTarget target = WolPacket::classify(packetBuffer, bytesRead, _systemMac,
+                                           VIRTUAL_MAC_HEX_PRIMARY, VIRTUAL_MAC_HEX_SECONDARY);
+    if (target == WolTarget::None || !onWakeUp) return;
 
-    uint8_t receivedMac[6];
-    memcpy(receivedMac, &packetBuffer[6], 6);
-
-    uint8_t actualMac[6];
-    memcpy(actualMac, _systemMac, 6);
-
-    uint8_t primaryMac[6];
-    memcpy(primaryMac, actualMac, 6);
-    primaryMac[5] = VIRTUAL_MAC_HEX_PRIMARY;
-
-    uint8_t secondaryMac[6];
-    memcpy(secondaryMac, actualMac, 6);
-    secondaryMac[5] = VIRTUAL_MAC_HEX_SECONDARY;
-
-    if (memcmp(receivedMac, primaryMac, 6) == 0) {
-        if (onWakeUp) onWakeUp(OS_NAME_PRIMARY, DEFAULT_BOOT_STRATEGY);
-    } else if (memcmp(receivedMac, secondaryMac, 6) == 0) {
-        if (onWakeUp) onWakeUp(OS_NAME_SECONDARY, DEFAULT_BOOT_STRATEGY);
-    } else if (memcmp(receivedMac, actualMac, 6) == 0) {
-        if (onWakeUp) onWakeUp(OS_NAME_PRIMARY, DEFAULT_BOOT_STRATEGY);
-    }
+    const char *os = (target == WolTarget::Secondary) ? OS_NAME_SECONDARY : OS_NAME_PRIMARY;
+    onWakeUp(os, DEFAULT_BOOT_STRATEGY);
 }
