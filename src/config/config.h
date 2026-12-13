@@ -28,6 +28,11 @@ static constexpr uint8_t VIRTUAL_MAC_HEX_SECONDARY = 0xBB;
 
 static constexpr int REFRESH_INTERVAL_FOR_HEALTH_API_IN_SECONDS = 30;
 constexpr unsigned long COOLDOWN_PERIOD_IN_SECONDS = 60;
+// "standard": wait TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS, then select the OS.
+// "aggressive": same, but taps Shift while waiting (for boards that ignore HID during POST).
+// "hold": same wait, but taps Home while waiting so the boot menu countdown is stopped as soon
+//         as the menu appears, and selects from the top entry. Tolerates a menu that shows up early
+//         and a remembered (GRUB_DEFAULT=saved) entry.
 static const char* DEFAULT_BOOT_STRATEGY = "standard";
 
 // How long the power button is held for a hard power-off (/shutdown?hard=true).

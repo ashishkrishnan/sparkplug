@@ -39,6 +39,7 @@ private:
     unsigned long _shutdownLockMillis = 0;
 
     void performNavigation();
+    void tapWhileWaiting(uint8_t key);
 
 public:
     Boot(IKeyboard* kb);

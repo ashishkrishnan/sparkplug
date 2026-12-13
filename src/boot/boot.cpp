@@ -65,12 +65,10 @@ void Boot::update() {
             }
 
             if (_strategy == "aggressive") {
-                if (now - _lastHeartbeat > 2000) {
-                    _kb->pressKey(KEY_SHIFT);
-                    delay(50); // Keep a delay between key presses.
-                    _kb->releaseAll();
-                    _lastHeartbeat = now;
-                }
+                tapWhileWaiting(KEY_SHIFT);
+            } else if (_strategy == "hold") {
+                // Any key stops the boot menu countdown; Home is harmless to repeat.
+                tapWhileWaiting(KEY_HOME);
             }
             break;
 
@@ -95,8 +93,24 @@ void Boot::update() {
     }
 }
 
+void Boot::tapWhileWaiting(uint8_t key) {
+    unsigned long now = millis();
+    if (now - _lastHeartbeat <= 2000) return;
+
+    _kb->pressKey(key);
+    delay(50); // Keep a delay between key presses.
+    _kb->releaseAll();
+    _lastHeartbeat = now;
+}
+
 void Boot::performNavigation() {
     Log.log("[Boot] Navigating Menu...");
+
+    if (_strategy == "hold") {
+        // Start from the top entry, whatever the menu had highlighted.
+        _kb->pressKey(KEY_HOME);
+        delay(150); _kb->releaseAll(); delay(350);
+    }
 
     if (_targetOs == OS_NAME_SECONDARY) {
         for (int i = 0; i < GRUB_SECONDARY_OS_POSITION - 1; i++) {

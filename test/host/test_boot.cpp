@@ -73,6 +73,28 @@ TEST(boot_aggressive_strategy_taps_shift_while_waiting) {
     CHECK(keyboard.count(KEY_ENTER) == 0);
 }
 
+TEST(boot_hold_strategy_taps_home_while_waiting_then_selects_from_the_top) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_SECONDARY, "hold");
+    for (int i = 0; i < 3; i++) {
+        FakeClock::advance(2500);
+        boot.update();
+    }
+    CHECK(keyboard.count(KEY_HOME) == 3);
+    CHECK(keyboard.count(KEY_DOWN) == 0);
+    CHECK(keyboard.count(KEY_ENTER) == 0);
+
+    waitForBootMenu(boot);
+
+    size_t navigationKeys = 1 + (GRUB_SECONDARY_OS_POSITION - 1) + 1; // Home, Downs, Enter
+    CHECK(keyboard.pressed.size() == 3 + navigationKeys);
+    CHECK(keyboard.pressed[3] == KEY_HOME);
+    CHECK(keyboard.count(KEY_DOWN) == GRUB_SECONDARY_OS_POSITION - 1);
+    CHECK(keyboard.pressed.back() == KEY_ENTER);
+}
+
 TEST(boot_cools_down_after_navigation_then_returns_to_idle) {
     MockKeyboard keyboard;
     Boot boot(&keyboard);
