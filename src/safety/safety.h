@@ -1,7 +1,7 @@
 #ifndef SAFETY_H
 #define SAFETY_H
 
-#include "../../src/system/SystemInfo.h"
+#include "../../src/system/systeminfo.h"
 #include "../../src/connectivity/connectivity.h"
 #include "../../src/logger/EventLogger.h"
 #include "../../src/config/config.h"

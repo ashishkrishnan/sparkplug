@@ -1,0 +1,10 @@
+#ifndef WIFICONFIG_H
+#define WIFICONFIG_H
+
+// Copy this file to wifi.h (same folder) and fill in your network.
+// wifi.h is gitignored so your credentials never get committed.
+
+static const char* LOCAL_WIFI_SSID = "<Your Wifi SSID>";
+static const char* SECRET_WIFI_PASSWORD = "<Your Wifi Password>";
+
+#endif //WIFICONFIG_H

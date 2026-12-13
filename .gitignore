@@ -1,7 +1,8 @@
 .idea/
 
 .pio/
+build/
+test/host/build/
 
-platformio.ini
-
+# Local WiFi credentials. Copy src/config/wifi.h.example to create it.
 src/config/wifi.h

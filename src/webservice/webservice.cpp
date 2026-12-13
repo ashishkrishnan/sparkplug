@@ -4,10 +4,10 @@
 #include "../boot/keyboard/usbkeyboard.h"
 #include "../../src/boot/boot.h"
 
-#include "Routers/HealthRouter.h"
-#include "Routers/WakeRouter.h"
-#include "Routers/ShutdownRouter.h"
-#include "Routers/DebugRouter.h"
+#include "routers/HealthRouter.h"
+#include "routers/WakeRouter.h"
+#include "routers/ShutdownRouter.h"
+#include "routers/DebugRouter.h"
 
 extern Connectivity network;
 extern USBKeyboard hwKb;
