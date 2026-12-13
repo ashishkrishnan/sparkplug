@@ -11,9 +11,9 @@
 class HealthRouter {
 public:
     static void handle(WebServer &server, Connectivity &network) {
-        String refresh_interval = String(REFRESH_INTERVAL_FOR_HEALTH_API_IN_SECONDS);
-        String refreshArg = server.hasArg("refresh") ? server.arg("refresh") : refresh_interval;
-        if (refreshArg.toInt() < 1) refreshArg = refresh_interval;
+        // Parsed to a number before it goes into a response header, so the caller cannot inject header text.
+        long refreshSeconds = server.hasArg("refresh") ? server.arg("refresh").toInt() : 0;
+        if (refreshSeconds < 1) refreshSeconds = REFRESH_INTERVAL_FOR_HEALTH_API_IN_SECONDS;
 
         long rssi = network.getWifiSignalStrength();
         uint32_t freeRam = system_info.getFreeHeap();
@@ -58,7 +58,7 @@ public:
 
         json += "}";
 
-        server.sendHeader("Refresh", refreshArg);
+        server.sendHeader("Refresh", String(refreshSeconds));
         server.send(200, "application/json", json);
     }
 };
