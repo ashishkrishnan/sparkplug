@@ -2,6 +2,9 @@
 #define EVENT_LOGGER_H
 
 #include <Arduino.h>
+
+#ifdef ARDUINO
+
 #include <functional>
 #include <LittleFS.h>
 #include "../config/config.h"
@@ -32,4 +35,23 @@ public:
 };
 
 extern EventLogger Log;
+
+#else
+
+// Host build (unit tests, see test/host): no flash or serial, just remember the lines.
+#include <vector>
+
+class EventLogger {
+public:
+    std::vector<String> lines;
+
+    void log(String message) {
+        lines.push_back(message);
+    }
+};
+
+inline EventLogger Log;
+
+#endif // ARDUINO
+
 #endif

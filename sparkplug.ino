@@ -11,11 +11,6 @@
 #include <Arduino.h>
 #include "src/core/systemmanager.h"
 
-
-#ifdef RUN_TESTS_ON_BOOT
-#include "src/tests/TestRunner.h"
-#endif
-
 Relay hwRelay;
 USBKeyboard hwKb;
 
@@ -23,7 +18,7 @@ Connectivity network;
 
 Power power(&hwRelay);
 Boot *bootSystem = nullptr;
-Safety safety = nullptr;
+Safety safety;
 WebService web_service;
 Wol *wol = nullptr;
 
@@ -35,12 +30,6 @@ void setup() {
     hwKb.init();
     delay(2000);
 
-#ifdef RUN_TESTS_ON_BOOT
-    Serial.println("--- STARTING TEST SUITE ---");
-    runSuite();
-    Serial.println("--- TESTS COMPLETE ---");
-    while (1) delay(1000);
-#else
     Log.log("Starting system");
 
     power.setup();
@@ -61,11 +50,9 @@ void setup() {
     web_service.setupWebAPI(network, hwKb);
 
     Log.log("[Sparkplug] Boot Complete - All systems go!");
-#endif
 }
 
 void loop() {
-#ifndef RUN_TESTS_ON_BOOT
     network.handleConnectivityLoop();
 
     // Handle Wake-on-Lan requests
@@ -74,7 +61,6 @@ void loop() {
     // Handle API requests
     web_service.handleWebAPILoop();
     system_manager.update();
-#endif
 }
 
 void onWolRequest(String os, String strategy) {

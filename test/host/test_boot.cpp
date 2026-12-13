@@ -1,0 +1,125 @@
+#include <Arduino.h>
+#include "testing.h"
+#include "mocks/MockKeyboard.h"
+#include "../../src/boot/boot.h"
+#include "../../src/config/config.h"
+
+static const unsigned long COOLDOWN_MILLIS = COOLDOWN_PERIOD_IN_SECONDS * 1000;
+
+static void waitForBootMenu(Boot &boot) {
+    FakeClock::advance(TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS);
+    boot.update();
+}
+
+TEST(boot_starts_idle) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    CHECK(!boot.isBusy());
+    CHECK(!boot.isCoolingDown());
+    CHECK(boot.getCoolDownRemaining() == 0);
+}
+
+TEST(boot_sends_no_keys_before_the_boot_menu_appears) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_PRIMARY, "standard");
+    FakeClock::advance(TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS - 1);
+    boot.update();
+
+    CHECK(boot.isBusy());
+    CHECK(keyboard.pressed.empty());
+}
+
+TEST(boot_primary_os_presses_only_enter) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_PRIMARY, "standard");
+    waitForBootMenu(boot);
+
+    CHECK(keyboard.pressed.size() == 1);
+    CHECK(keyboard.count(KEY_ENTER) == 1);
+    CHECK(keyboard.releases == 1);
+}
+
+TEST(boot_secondary_os_moves_down_to_its_entry_then_presses_enter) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_SECONDARY, "standard");
+    waitForBootMenu(boot);
+
+    int expectedDownPresses = GRUB_SECONDARY_OS_POSITION - 1;
+    CHECK(keyboard.count(KEY_DOWN) == expectedDownPresses);
+    CHECK(keyboard.count(KEY_ENTER) == 1);
+    CHECK(keyboard.pressed.back() == KEY_ENTER);
+    CHECK(keyboard.releases == expectedDownPresses + 1);
+}
+
+TEST(boot_aggressive_strategy_taps_shift_while_waiting) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_PRIMARY, "aggressive");
+    for (int i = 0; i < 5; i++) {
+        FakeClock::advance(2500);
+        boot.update();
+    }
+
+    CHECK(boot.isBusy());
+    CHECK(keyboard.count(KEY_SHIFT) == 5);
+    CHECK(keyboard.count(KEY_ENTER) == 0);
+}
+
+TEST(boot_cools_down_after_navigation_then_returns_to_idle) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_PRIMARY, "standard");
+    waitForBootMenu(boot);
+
+    CHECK(!boot.isBusy());
+    CHECK(boot.isCoolingDown());
+    CHECK(boot.getCoolDownRemaining() == (long) COOLDOWN_PERIOD_IN_SECONDS);
+
+    FakeClock::advance(COOLDOWN_MILLIS - 1000);
+    boot.update();
+    CHECK(boot.isCoolingDown());
+    CHECK(boot.getCoolDownRemaining() == 1);
+
+    FakeClock::advance(1000);
+    boot.update();
+    CHECK(!boot.isCoolingDown());
+    CHECK(!boot.isBusy());
+}
+
+TEST(boot_ignores_a_second_sequence_while_one_is_running) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_PRIMARY, "standard");
+    FakeClock::advance(1000);
+    boot.startSequence(OS_NAME_SECONDARY, "standard");
+    FakeClock::advance(TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS - 1000);
+    boot.update();
+
+    CHECK(keyboard.count(KEY_DOWN) == 0);
+    CHECK(keyboard.count(KEY_ENTER) == 1);
+}
+
+TEST(shutdown_locks_briefly_then_cools_down) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startShutdown();
+    boot.update();
+    CHECK(boot.isBusy());
+
+    FakeClock::advance(5001);
+    boot.update();
+    CHECK(!boot.isBusy());
+    CHECK(boot.isCoolingDown());
+    CHECK(keyboard.pressed.empty());
+}

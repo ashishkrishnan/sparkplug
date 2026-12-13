@@ -1,25 +1,22 @@
 #ifndef SAFETY_H
 #define SAFETY_H
 
-#include "../../src/system/systeminfo.h"
-#include "../../src/connectivity/connectivity.h"
-#include "../../src/logger/EventLogger.h"
-#include "../../src/config/config.h"
+#include "ISafety.h"
+#include "../system/systeminfo.h"
+#include "../connectivity/connectivity.h"
+#include "../logger/EventLogger.h"
+#include "../config/config.h"
 
-class Safety {
+class Safety : public ISafety {
 private:
-    Connectivity *_network;
+    IConnection *_network = nullptr;
 
 public:
-    Safety(Connectivity *network)
-        : _network(network) {
-    }
-
-    void setup(Connectivity *network) {
+    void setup(IConnection *network) {
         _network = network;
     }
 
-    bool isThermalSafe() {
+    bool isThermalSafe() override {
         float currentTemp = system_info.getInternalTemp();
 
         if (currentTemp > MAX_TEMP_C) {
@@ -30,34 +27,8 @@ public:
         return true;
     }
 
-    bool isSafeToWake(bool force) {
-        if (!isThermalSafe()) return false;
-
-        if (_network && !force) {
-            if (_network->isTargetPCAlive()) {
-                Log.log("[Safety] Blocked: Target PC is already ONLINE. Use force=true to override if available");
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    bool isSafeToShutdown(bool force) {
-        if (!isThermalSafe()) return false;
-
-        if (_network && !force) {
-            if (!_network->isTargetPCAlive()) {
-                Log.log("[Safety] Blocked: Target PC is already OFFLINE.");
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    bool isTargetOnline() {
-        return _network->isTargetPCAlive();
+    bool isTargetOnline() override {
+        return _network && _network->isTargetPCAlive();
     }
 };
 

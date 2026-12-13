@@ -1,0 +1,115 @@
+#include <Arduino.h>
+#include "testing.h"
+#include "mocks/MockKeyboard.h"
+#include "mocks/MockRelay.h"
+#include "mocks/MockSafety.h"
+#include "../../src/core/systemmanager.h"
+#include "../../src/config/config.h"
+
+namespace {
+    const char *ONE_PULSE = "[HIGH][LOW]";
+
+    struct Rig {
+        MockRelay relay;
+        MockKeyboard keyboard;
+        MockSafety safety;
+        Power power{&relay};
+        Boot boot{&keyboard};
+        SystemManager manager;
+
+        Rig() { manager.setup(&power, &boot, &safety); }
+
+        CommandResult wake(bool force = false) {
+            return manager.triggerWake(OS_NAME_PRIMARY, "standard", force, "Test");
+        }
+
+        void finishBootSequence() {
+            FakeClock::advance(TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS);
+            manager.update();
+        }
+    };
+}
+
+TEST(wake_pulses_power_button_when_target_is_offline) {
+    Rig rig;
+    rig.safety.targetOnline = false;
+
+    CHECK(rig.wake() == CommandResult::SUCCESS);
+    CHECK(rig.relay.log == ONE_PULSE);
+    CHECK(rig.boot.isBusy());
+}
+
+TEST(wake_never_touches_power_button_when_target_is_online) {
+    Rig rig;
+    rig.safety.targetOnline = true;
+
+    CHECK(rig.wake() == CommandResult::ALREADY_ONLINE);
+    CHECK(rig.wake(true) == CommandResult::ALREADY_ONLINE);
+    CHECK(rig.relay.log == "");
+}
+
+TEST(wake_is_blocked_above_thermal_limit) {
+    Rig rig;
+    rig.safety.thermalSafe = false;
+
+    CHECK(rig.wake() == CommandResult::THERMAL_UNSAFE);
+    CHECK(rig.relay.log == "");
+}
+
+TEST(wake_is_rejected_while_a_sequence_is_running) {
+    Rig rig;
+    CHECK(rig.wake() == CommandResult::SUCCESS);
+
+    CHECK(rig.wake() == CommandResult::BUSY);
+    CHECK(rig.wake(true) == CommandResult::BUSY);
+    CHECK(rig.relay.log == ONE_PULSE);
+}
+
+TEST(wake_is_rejected_during_cooldown_unless_forced) {
+    Rig rig;
+    CHECK(rig.wake() == CommandResult::SUCCESS);
+    rig.finishBootSequence();
+    CHECK(rig.boot.isCoolingDown());
+
+    CHECK(rig.wake() == CommandResult::COOLING_DOWN);
+    CHECK(rig.relay.log == ONE_PULSE);
+
+    CHECK(rig.wake(true) == CommandResult::SUCCESS);
+    CHECK(rig.relay.log == "[HIGH][LOW][HIGH][LOW]");
+}
+
+TEST(shutdown_pulses_power_button_when_target_is_online) {
+    Rig rig;
+    rig.safety.targetOnline = true;
+
+    CHECK(rig.manager.triggerShutdown("Test") == CommandResult::SUCCESS);
+    CHECK(rig.relay.log == ONE_PULSE);
+    CHECK(rig.boot.isBusy());
+}
+
+TEST(shutdown_never_touches_power_button_when_target_is_offline) {
+    Rig rig;
+    rig.safety.targetOnline = false;
+
+    CHECK(rig.manager.triggerShutdown("Test") == CommandResult::ALREADY_OFFLINE);
+    CHECK(rig.relay.log == "");
+}
+
+TEST(shutdown_is_blocked_above_thermal_limit) {
+    Rig rig;
+    rig.safety.targetOnline = true;
+    rig.safety.thermalSafe = false;
+
+    CHECK(rig.manager.triggerShutdown("Test") == CommandResult::THERMAL_UNSAFE);
+    CHECK(rig.relay.log == "");
+}
+
+TEST(shutdown_is_rejected_during_cooldown_after_a_wake) {
+    Rig rig;
+    CHECK(rig.wake() == CommandResult::SUCCESS);
+    rig.finishBootSequence();
+    rig.safety.targetOnline = true;
+
+    CHECK(rig.manager.triggerShutdown("Test") == CommandResult::COOLING_DOWN);
+    CHECK(rig.relay.log == ONE_PULSE);
+}

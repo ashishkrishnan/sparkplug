@@ -3,7 +3,7 @@
 
 #include "../power/power.h"
 #include "../boot/boot.h"
-#include "../safety/safety.h"
+#include "../safety/ISafety.h"
 #include "../logger/EventLogger.h"
 
 enum class CommandResult {
@@ -17,12 +17,12 @@ enum class CommandResult {
 
 class SystemManager {
 private:
-    Power *_power;
-    Boot *_boot;
-    Safety *_safety;
+    Power *_power = nullptr;
+    Boot *_boot = nullptr;
+    ISafety *_safety = nullptr;
 
 public:
-    void setup(Power *power, Boot *boot, Safety *safety) {
+    void setup(Power *power, Boot *boot, ISafety *safety) {
         _power = power;
         _boot = boot;
         _safety = safety;
