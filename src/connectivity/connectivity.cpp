@@ -30,8 +30,12 @@ bool Connectivity::isTargetPCAlive() {
     }
 
     IPAddress addr;
-    if (addr.fromString(TARGET_PC_IP_ADDRESS)) {
-        return Ping.ping(addr);
+    if (!addr.fromString(TARGET_PC_IP_ADDRESS)) return false;
+
+    // One ping per attempt and stop at the first reply. The library default of
+    // 5 pings at 1s intervals froze the main loop for ~5 seconds on every command.
+    for (int attempt = 0; attempt < PING_ATTEMPTS; attempt++) {
+        if (Ping.ping(addr, 1)) return true;
     }
     return false;
 }

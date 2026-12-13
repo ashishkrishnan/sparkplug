@@ -55,31 +55,31 @@ void EventLogger::rotateLogs() {
     // 3. The next writeToFlash call will automatically create a new fresh logPath file
 }
 
+void EventLogger::streamFile(const char* path, Print& output) {
+    File file = LittleFS.open(path, FILE_READ);
+    if (!file) return;
+
+    // Chunked on purpose: writing byte-by-byte costs one socket send per byte
+    // and stalls the main loop for the whole ~100KB of history.
+    uint8_t buffer[1024];
+    while (file.available()) {
+        size_t bytesRead = file.read(buffer, sizeof(buffer));
+        if (bytesRead == 0) break;
+        output.write(buffer, bytesRead);
+    }
+    file.close();
+}
+
 void EventLogger::dumpLogs(Print& output) {
-    if (!LittleFS.exists(logPath) && !LittleFS.exists(archivePath)) {
+    bool hasArchive = LittleFS.exists(archivePath);
+    bool hasCurrent = LittleFS.exists(logPath);
+
+    if (!hasArchive && !hasCurrent) {
         output.println("No logs found.");
         return;
     }
 
-    // 1. Stream the Archive (Oldest logs) first
-    if (LittleFS.exists(archivePath)) {
-        File archive = LittleFS.open(archivePath, FILE_READ);
-        if (archive) {
-            while (archive.available()) {
-                output.write(archive.read());
-            }
-            archive.close();
-        }
-    }
-
-    // 2. Stream the Active Log (Newest logs) second
-    if (LittleFS.exists(logPath)) {
-        File current = LittleFS.open(logPath, FILE_READ);
-        if (current) {
-            while (current.available()) {
-                output.write(current.read());
-            }
-            current.close();
-        }
-    }
+    // Archive holds the oldest entries, so it goes first.
+    if (hasArchive) streamFile(archivePath, output);
+    if (hasCurrent) streamFile(logPath, output);
 }

@@ -20,6 +20,7 @@ private:
 
     void writeToFlash(String entry);
     void rotateLogs();
+    void streamFile(const char* path, Print& output);
 
 public:
     void setup();

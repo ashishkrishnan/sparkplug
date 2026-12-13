@@ -34,6 +34,10 @@ static const char* DEFAULT_BOOT_STRATEGY = "standard";
 static constexpr uint8_t PIN_RELAY = 4;
 static const float MAX_TEMP_C = 85.0;
 
+// Target PC state detection
+// Each failed ping attempt blocks for ~1 second; the first reply ends the check.
+static constexpr int PING_ATTEMPTS = 2;
+
 // Web server
 static constexpr int HTTP_PORT = 80;
 
