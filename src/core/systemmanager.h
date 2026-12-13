@@ -5,6 +5,7 @@
 #include "../boot/boot.h"
 #include "../safety/ISafety.h"
 #include "../logger/EventLogger.h"
+#include "../config/config.h"
 
 enum class CommandResult {
     SUCCESS,
@@ -68,15 +69,32 @@ public:
         return CommandResult::SUCCESS;
     }
 
-    CommandResult triggerShutdown(String source = "Unknown") {
-        Log.log("[Manager] Shutdown Request from " + source);
-
-        if (!_safety->isThermalSafe()) {
-            return CommandResult::THERMAL_UNSAFE;
-        }
+    /**
+     * @param force skips the cooldown period.
+     * @param hard  holds the power button until the board cuts power (for a frozen PC).
+     *              Unsaved work on the target is lost. Implies force.
+     *
+     * Deliberately not blocked by the thermal limit: shutting the PC down is what you want when things run hot.
+     */
+    CommandResult triggerShutdown(String source = "Unknown", bool force = false, bool hard = false) {
+        Log.log("[Manager] Shutdown Request from " + source + (hard ? " (hard power-off)" : ""));
 
         if (_boot->isBusy()) {
             return CommandResult::BUSY;
+        }
+
+        if (hard) {
+            // A frozen PC does not answer ping, so only a hardware reading may veto a hard power-off.
+            if (_safety->isTargetStateReliable() && !_safety->isTargetOnline()) {
+                Log.log("[Manager] Hard power-off Skipped. Target Offline");
+                return CommandResult::ALREADY_OFFLINE;
+            }
+
+            Log.log("[Manager] Executing hard power-off. Holding power button for " +
+                    String(HARD_POWER_OFF_PRESS_IN_MILLIS) + "ms");
+            _power->startLongPress(HARD_POWER_OFF_PRESS_IN_MILLIS);
+            _boot->startShutdown(HARD_POWER_OFF_PRESS_IN_MILLIS + 5000);
+            return CommandResult::SUCCESS;
         }
 
         if (!_safety->isTargetOnline()) {
@@ -84,7 +102,7 @@ public:
             return CommandResult::ALREADY_OFFLINE;
         }
 
-        if (_boot->isCoolingDown()) {
+        if (!force && _boot->isCoolingDown()) {
             Log.log("[Manager] Shutdown Rejected. Cooling down in progress (" + String(_boot->getCoolDownRemaining()) + "s)");
             return CommandResult::COOLING_DOWN;
         }
@@ -101,6 +119,7 @@ public:
     }
 
     void update() {
+        if (_power) _power->update();
         if (_boot) _boot->update();
     }
 };

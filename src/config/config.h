@@ -30,6 +30,10 @@ static constexpr int REFRESH_INTERVAL_FOR_HEALTH_API_IN_SECONDS = 30;
 constexpr unsigned long COOLDOWN_PERIOD_IN_SECONDS = 60;
 static const char* DEFAULT_BOOT_STRATEGY = "standard";
 
+// How long the power button is held for a hard power-off (/shutdown?hard=true).
+// ATX boards cut power after roughly 4 seconds.
+static constexpr unsigned long HARD_POWER_OFF_PRESS_IN_MILLIS = 6000;
+
 // ESP Configuration
 static constexpr uint8_t PIN_RELAY = 4;
 static const float MAX_TEMP_C = 85.0;

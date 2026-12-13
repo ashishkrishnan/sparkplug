@@ -38,8 +38,9 @@ void Boot::startSequence(String os, String strategy) {
     Log.log("[Boot] Started Async Wait (" + String(TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS) + "ms)");
 }
 
-void Boot::startShutdown() {
+void Boot::startShutdown(unsigned long lockMillis) {
     _state = SHUTTING_DOWN;
+    _shutdownLockMillis = lockMillis;
     _stateStartTime = millis();
     Log.log("[Shutdown] System Locked for Shutdown...");
 }
@@ -81,8 +82,8 @@ void Boot::update() {
             break;
 
         case SHUTTING_DOWN:
-            // Intentional 5 second delay before cool down period starts
-            if (timeInState > 5000) {
+            // Intentional delay (5 seconds by default) before cool down period starts
+            if (timeInState > _shutdownLockMillis) {
                 _state = COOLING_DOWN;
                 _stateStartTime = millis();
                 Log.log("[Shutdown] Shutdown lock released. Entering Cooldown period");

@@ -41,6 +41,10 @@ public:
         }
         return _network && _network->isTargetPCAlive();
     }
+
+    bool isTargetStateReliable() override {
+        return _powerSense && _powerSense->isAvailable();
+    }
 };
 
 #endif

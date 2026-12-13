@@ -36,6 +36,8 @@ private:
     String _targetOs;
     String _strategy;
 
+    unsigned long _shutdownLockMillis = 0;
+
     void performNavigation();
 
 public:
@@ -47,7 +49,7 @@ public:
 
     // Async contracts
     void startSequence(String os, String strategy);
-    void startShutdown();
+    void startShutdown(unsigned long lockMillis = 5000);
     void update();
 };
 #endif

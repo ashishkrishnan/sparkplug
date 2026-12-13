@@ -123,3 +123,18 @@ TEST(shutdown_locks_briefly_then_cools_down) {
     CHECK(boot.isCoolingDown());
     CHECK(keyboard.pressed.empty());
 }
+
+TEST(shutdown_lock_can_be_extended) {
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startShutdown(11000);
+    FakeClock::advance(5001);
+    boot.update();
+    CHECK(boot.isBusy());
+
+    FakeClock::advance(6000);
+    boot.update();
+    CHECK(!boot.isBusy());
+    CHECK(boot.isCoolingDown());
+}

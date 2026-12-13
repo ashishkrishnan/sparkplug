@@ -95,16 +95,16 @@ TEST(shutdown_never_touches_power_button_when_target_is_offline) {
     CHECK(rig.relay.log == "");
 }
 
-TEST(shutdown_is_blocked_above_thermal_limit) {
+TEST(shutdown_is_still_allowed_above_thermal_limit) {
     Rig rig;
     rig.safety.targetOnline = true;
     rig.safety.thermalSafe = false;
 
-    CHECK(rig.manager.triggerShutdown("Test") == CommandResult::THERMAL_UNSAFE);
-    CHECK(rig.relay.log == "");
+    CHECK(rig.manager.triggerShutdown("Test") == CommandResult::SUCCESS);
+    CHECK(rig.relay.log == ONE_PULSE);
 }
 
-TEST(shutdown_is_rejected_during_cooldown_after_a_wake) {
+TEST(shutdown_is_rejected_during_cooldown_unless_forced) {
     Rig rig;
     CHECK(rig.wake() == CommandResult::SUCCESS);
     rig.finishBootSequence();
@@ -112,4 +112,54 @@ TEST(shutdown_is_rejected_during_cooldown_after_a_wake) {
 
     CHECK(rig.manager.triggerShutdown("Test") == CommandResult::COOLING_DOWN);
     CHECK(rig.relay.log == ONE_PULSE);
+
+    CHECK(rig.manager.triggerShutdown("Test", true) == CommandResult::SUCCESS);
+    CHECK(rig.relay.log == "[HIGH][LOW][HIGH][LOW]");
+}
+
+TEST(hard_power_off_holds_the_button_then_releases_it) {
+    Rig rig;
+    rig.safety.targetOnline = false; // a frozen PC does not answer ping
+
+    CHECK(rig.manager.triggerShutdown("Test", false, true) == CommandResult::SUCCESS);
+    CHECK(rig.relay.log == "[HIGH]");
+
+    FakeClock::advance(HARD_POWER_OFF_PRESS_IN_MILLIS - 1);
+    rig.manager.update();
+    CHECK(rig.relay.log == "[HIGH]");
+    CHECK(rig.boot.isBusy());
+
+    FakeClock::advance(1);
+    rig.manager.update();
+    CHECK(rig.relay.log == ONE_PULSE);
+}
+
+TEST(hard_power_off_blocks_other_commands_while_the_button_is_held) {
+    Rig rig;
+    CHECK(rig.manager.triggerShutdown("Test", false, true) == CommandResult::SUCCESS);
+
+    FakeClock::advance(HARD_POWER_OFF_PRESS_IN_MILLIS / 2);
+    rig.manager.update();
+
+    CHECK(rig.wake(true) == CommandResult::BUSY);
+    CHECK(rig.manager.triggerShutdown("Test", true, true) == CommandResult::BUSY);
+    CHECK(rig.relay.log == "[HIGH]");
+}
+
+TEST(hard_power_off_ignores_cooldown) {
+    Rig rig;
+    CHECK(rig.wake() == CommandResult::SUCCESS);
+    rig.finishBootSequence();
+    CHECK(rig.boot.isCoolingDown());
+
+    CHECK(rig.manager.triggerShutdown("Test", false, true) == CommandResult::SUCCESS);
+}
+
+TEST(hard_power_off_is_skipped_when_power_sense_says_the_pc_is_off) {
+    Rig rig;
+    rig.safety.targetStateReliable = true;
+    rig.safety.targetOnline = false;
+
+    CHECK(rig.manager.triggerShutdown("Test", false, true) == CommandResult::ALREADY_OFFLINE);
+    CHECK(rig.relay.log == "");
 }

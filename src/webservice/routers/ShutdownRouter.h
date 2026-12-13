@@ -7,10 +7,13 @@
 class ShutdownRouter {
 public:
     static void handle(WebServer &server) {
-        CommandResult result = system_manager.triggerShutdown("Web");
+        bool force = (server.arg("force") == "true");
+        bool hard = (server.arg("hard") == "true");
+
+        CommandResult result = system_manager.triggerShutdown("Web", force, hard);
         switch (result) {
             case CommandResult::SUCCESS:
-                server.send(200, "text/plain", "Shutdown Sequence Started");
+                server.send(200, "text/plain", hard ? "Hard power-off Started" : "Shutdown Sequence Started");
                 break;
 
             case CommandResult::ALREADY_OFFLINE:
@@ -22,12 +25,14 @@ public:
                 break;
 
             case CommandResult::THERMAL_UNSAFE:
-                server.send(503, "text/plain", "Critical! System Unsafe (Thermal Limit)");
+            case CommandResult::ALREADY_ONLINE:
+                // Not produced by shutdown.
+                server.send(500, "text/plain", "Unexpected result");
                 break;
             case CommandResult::COOLING_DOWN: {
                 long remaining = system_manager.getCoolDownRemaining();
                 String msg = "Safety Check for active cooldown period (" + String(remaining) +
-                             "s remaining).";
+                             "s remaining). Use ?force=true to override.";
                 server.send(429, "text/plain", msg);
                 break;
             }

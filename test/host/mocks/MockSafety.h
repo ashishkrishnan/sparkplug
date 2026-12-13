@@ -10,6 +10,10 @@ public:
     bool isThermalSafe() override { return thermalSafe; }
 
     bool isTargetOnline() override { return targetOnline; }
+
+    bool targetStateReliable = false;
+
+    bool isTargetStateReliable() override { return targetStateReliable; }
 };
 
 #endif //MOCKSAFETY_H
