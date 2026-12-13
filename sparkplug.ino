@@ -1,5 +1,6 @@
 #include "src/boot/keyboard/usbkeyboard.h"
 #include "src/power/relay.h"
+#include "src/power/powersense.h"
 #include "src/safety/safety.h"
 #include "src/power/power.h"
 #include "src/boot/boot.h"
@@ -12,6 +13,7 @@
 #include "src/core/systemmanager.h"
 
 Relay hwRelay;
+GpioPowerSense hwPowerSense;
 USBKeyboard hwKb;
 
 Connectivity network;
@@ -33,13 +35,17 @@ void setup() {
     Log.log("Starting system");
 
     power.setup();
+    hwPowerSense.configure();
     network.setupWifi();
     time_provider.setup();
     Log.setTimeProvider([]() -> String {
         return time_provider.getFormattedTime();
     });
     network.setupHostName();
-    safety.setup(&network);
+    safety.setup(&network, &hwPowerSense);
+    Log.log(hwPowerSense.isAvailable()
+                ? "[Safety] Target PC state is read from the power-sense pin"
+                : "[Safety] Target PC state is read via ping (no power-sense pin configured)");
 
     bootSystem = new Boot(&hwKb);
     system_manager.setup(&power, bootSystem, &safety);

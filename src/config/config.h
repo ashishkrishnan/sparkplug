@@ -35,6 +35,13 @@ static constexpr uint8_t PIN_RELAY = 4;
 static const float MAX_TEMP_C = 85.0;
 
 // Target PC state detection
+// Optional GPIO that is at its active level while the target PC is powered
+// (e.g. motherboard PWR_LED+ or USB 5V, level-shifted to 3.3V - never feed 5V into a GPIO).
+// -1 disables it and falls back to pinging TARGET_PC_IP_ADDRESS.
+static constexpr int PIN_POWER_SENSE = -1;
+static constexpr bool POWER_SENSE_ACTIVE_HIGH = true;
+static constexpr int POWER_SENSE_SAMPLES = 5;
+static constexpr int POWER_SENSE_SAMPLE_INTERVAL_IN_MILLIS = 10;
 // Each failed ping attempt blocks for ~1 second; the first reply ends the check.
 static constexpr int PING_ATTEMPTS = 2;
 
