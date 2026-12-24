@@ -5,6 +5,7 @@
 #include "mocks/MockRelay.h"
 #include "mocks/MockSafety.h"
 #include "../../src/core/systemmanager.h"
+#include "../../src/core/StatusJson.h"
 
 namespace {
     struct Rig {
@@ -23,7 +24,13 @@ namespace {
                 manager.update();
             }
         }
+
+        std::string json() { return StatusJson::render(manager.status()).c_str(); }
     };
+
+    bool contains(const std::string &json, const std::string &text) {
+        return json.find(text) != std::string::npos;
+    }
 }
 
 TEST(status_reports_whether_the_target_is_on) {
@@ -150,4 +157,25 @@ TEST(status_last_booted_os_is_the_primary_in_single_os_mode) {
 
     CHECK(status.lastBootOs == OS_NAME_PRIMARY);
     CHECK(!status.dualBoot);
+}
+
+TEST(status_json_for_an_idle_device_that_has_not_booted_the_target) {
+    Rig rig;
+
+    CHECK(rig.json() ==
+          "{\"target\": {\"power\": \"off\", \"source\": \"ping\", \"reliable\": false, \"age_s\": 0}, "
+          "\"sequence\": {\"state\": \"ready\", \"action\": null, \"cooldown_remaining_s\": 0}, "
+          "\"last_boot\": {\"os\": null, \"seconds_ago\": null}, "
+          "\"os_count\": 2, \"dual_boot\": true}");
+}
+
+TEST(status_json_after_a_wake_with_a_power_sense_pin) {
+    Rig rig;
+    rig.safety.targetStateReliable = true;
+    rig.manager.triggerWake(OS_NAME_PRIMARY, "standard", false, "Test");
+    std::string json = rig.json();
+
+    CHECK(contains(json, "\"source\": \"gpio\", \"reliable\": true"));
+    CHECK(contains(json, "\"state\": \"busy\", \"action\": \"wake\""));
+    CHECK(contains(json, std::string("\"last_boot\": {\"os\": \"") + OS_NAME_PRIMARY + "\", \"seconds_ago\": 0}"));
 }

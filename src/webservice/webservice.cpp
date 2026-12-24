@@ -8,6 +8,7 @@
 #include "routers/StrategiesRouter.h"
 #include "routers/ConfigRouter.h"
 #include "routers/HomeRouter.h"
+#include "routers/StatusRouter.h"
 
 WebService::WebService() : server(HTTP_PORT) {
 }
@@ -32,6 +33,10 @@ void WebService::setupWebAPI(Connectivity &network, IKeyboard &keyboard) {
 
     server.on("/config", HTTP_POST, [this]() {
         ConfigRouter::handlePost(server);
+    });
+
+    server.on("/status", HTTP_GET, [this]() {
+        StatusRouter::handle(server);
     });
 
     server.on("/health", HTTP_GET, [this]() {
