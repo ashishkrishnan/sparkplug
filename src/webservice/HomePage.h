@@ -13,6 +13,7 @@ struct HomePageStatus {
     String wifiSignal;
     String ipAddress;
     String time;
+    bool tokenRequired = false;
 };
 
 class HomePage {
@@ -30,17 +31,18 @@ public:
         row(emit, "time", status.time);
 
         emit("</table></fieldset><fieldset><legend>actions</legend>");
+        bool token = status.tokenRequired;
+        if (token) emit("<form method=post><p><input type=password name=token placeholder=\"api token\"></p>");
         if (settings.isDualBoot()) {
-            action(emit, String("/wake?os=") + OS_NAME_PRIMARY, String("wake ") + OS_NAME_PRIMARY);
-            action(emit, String("/wake?os=") + OS_NAME_SECONDARY, String("wake ") + OS_NAME_SECONDARY);
+            action(emit, token, String("/wake?os=") + OS_NAME_PRIMARY, String("wake ") + OS_NAME_PRIMARY);
+            action(emit, token, String("/wake?os=") + OS_NAME_SECONDARY, String("wake ") + OS_NAME_SECONDARY);
         } else {
-            action(emit, "/wake", "wake");
+            action(emit, token, "/wake", "wake");
         }
-        action(emit, "/shutdown", "shutdown");
+        action(emit, token, "/shutdown", "shutdown");
+        if (token) emit("</form>");
 
         emit("</fieldset><fieldset><legend>settings</legend>"
-             "<form id=r method=post action=/config><input type=hidden name=from value=home>"
-             "<input type=hidden name=reset value=true></form>"
              "<form method=post action=/config><input type=hidden name=from value=home><table>");
         field(emit, Settings::OS_COUNT, "operating systems (1 or 2)");
         if (settings.isDualBoot()) {
@@ -51,13 +53,14 @@ public:
         field(emit, Settings::TARGET_IP, "target pc ip");
         field(emit, Settings::COOLDOWN_S, "cooldown (s)");
         field(emit, Settings::HARD_OFF_MS, "hard power-off hold (ms)");
+        if (token) emit("<tr><td><label for=token>api token<td><input id=token type=password name=token>");
 
         emit(TAIL);
     }
 
 private:
     static constexpr const char *TAIL =
-        "</table><p><button>[ save ]</button><button form=r>[ reset to defaults ]</button></p></form></fieldset>"
+        "</table><p><button>[ save ]</button><button name=reset value=true>[ reset to defaults ]</button></p></form></fieldset>"
         "<p>$ <a href=/health>health</a><a href=/logs>logs</a>"
         "<a href=/strategies>strategies</a><a href=/config>config</a><a href=/setup>setup</a></p>"
         "</html>";
@@ -68,7 +71,11 @@ private:
     }
 
     template<typename Emit>
-    static void action(Emit &emit, const String &url, const String &label) {
+    static void action(Emit &emit, bool asButton, const String &url, const String &label) {
+        if (asButton) {
+            emit(("<button formaction=\"" + url + "\">[ " + label + " ]</button>").c_str());
+            return;
+        }
         emit(("<a href=\"" + url + "\">[ " + label + " ]</a>").c_str());
     }
 

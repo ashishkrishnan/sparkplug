@@ -100,9 +100,7 @@ TEST(homepage_form_shows_the_current_settings) {
 TEST(homepage_can_reset_settings_to_defaults) {
     Rendered page = render(sampleStatus());
 
-    CHECK(contains(page, "<form id=r method=post action=/config>"));
-    CHECK(contains(page, "name=reset value=true"));
-    CHECK(contains(page, "<button form=r>"));
+    CHECK(contains(page, "<button name=reset value=true>"));
 }
 
 TEST(homepage_is_streamed_in_small_pieces) {
@@ -136,4 +134,23 @@ TEST(homepage_links_to_setup) {
 
 TEST(homepage_outlines_the_element_that_has_keyboard_focus) {
     CHECK(contains(render(sampleStatus()), ":focus-visible{outline:"));
+}
+
+TEST(homepage_without_a_token_has_no_token_fields) {
+    Rendered page = render(sampleStatus());
+
+    CHECK(!contains(page, "name=token"));
+}
+
+TEST(homepage_with_a_token_asks_for_it_and_sends_it_with_actions_and_settings) {
+    HomePageStatus status = sampleStatus();
+    status.tokenRequired = true;
+
+    Rendered page = render(status);
+
+    CHECK(contains(page, "<form method=post><p><input type=password name=token"));
+    CHECK(contains(page, std::string("<button formaction=\"/wake?os=") + OS_NAME_PRIMARY + "\">"));
+    CHECK(contains(page, "<button formaction=\"/shutdown\">"));
+    CHECK(!contains(page, "<a href=\"/wake"));
+    CHECK(contains(page, "<input id=token type=password name=token>"));
 }

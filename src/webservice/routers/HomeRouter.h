@@ -4,6 +4,7 @@
 #include <WebServer.h>
 #include "../HomePage.h"
 #include "../SetupPage.h"
+#include "../ApiAuth.h"
 #include "../../connectivity/connectivity.h"
 #include "../../core/systemmanager.h"
 #include "../../system/systeminfo.h"
@@ -25,6 +26,7 @@ public:
         status.wifiSignal = String(network.getWifiSignalStrength()) + " dBm";
         status.ipAddress = network.getIpAddress();
         status.time = time_provider.getFormattedTime();
+        status.tokenRequired = ApiAuth::isEnabled(API_TOKEN);
 
         server.setContentLength(CONTENT_LENGTH_UNKNOWN);
         server.send(200, "text/html; charset=utf-8", "");
@@ -39,7 +41,7 @@ public:
         server.send(200, "text/html; charset=utf-8", "");
         SetupPage::render([&server](const char *chunk) {
             server.sendContent(chunk, strlen(chunk));
-        });
+        }, ApiAuth::isEnabled(API_TOKEN));
         server.sendContent("");
     }
 

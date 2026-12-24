@@ -8,7 +8,7 @@
 class SetupPage {
 public:
     template<typename Emit>
-    static void render(Emit emit) {
+    static void render(Emit emit, bool tokenRequired = false) {
         emit(PageChrome::HEAD);
         emit("<p>-=[ first-time setup ]=-</p>"
              "<form method=post action=/config><input type=hidden name=from value=home>"
@@ -29,7 +29,11 @@ public:
         field(emit, Settings::BOOT_WAIT_MS, "power-on until the menu shows (ms)");
         emit("</table><p>Keyboard check: with the boot menu on screen, "
              "<a href=\"/debug/type?key=down\" target=_blank>[ press down ]</a> should move the selection.</p>"
-             "</fieldset><p><button>[ finish setup ]</button></p></form></html>");
+             "</fieldset>");
+        if (tokenRequired) {
+            emit("<p><label for=token>api token </label><input id=token type=password name=token></p>");
+        }
+        emit("<p><button>[ finish setup ]</button></p></form></html>");
     }
 
 private:

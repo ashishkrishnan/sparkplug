@@ -73,3 +73,11 @@ TEST(setup_page_is_small) {
 TEST(setup_page_outlines_the_element_that_has_keyboard_focus) {
     CHECK(contains(renderSetup(), ":focus-visible{outline:"));
 }
+
+TEST(setup_page_asks_for_the_token_only_when_one_is_required) {
+    std::string withToken;
+    SetupPage::render([&withToken](const char *chunk) { withToken += chunk; }, true);
+
+    CHECK(contains(withToken, "type=password name=token"));
+    CHECK(!contains(renderSetup(), "name=token"));
+}
