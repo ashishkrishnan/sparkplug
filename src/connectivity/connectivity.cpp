@@ -1,5 +1,6 @@
 #include "connectivity.h"
 #include "../config/config.h"
+#include "../config/Settings.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <ArduinoOTA.h>
@@ -59,7 +60,7 @@ bool Connectivity::isTargetPCAlive() {
     }
 
     IPAddress addr;
-    if (!addr.fromString(TARGET_PC_IP_ADDRESS)) return false;
+    if (!addr.fromString(settings.targetIp())) return false;
 
     // One ping per attempt and stop at the first reply. The library default of
     // 5 pings at 1s intervals froze the main loop for ~5 seconds on every command.

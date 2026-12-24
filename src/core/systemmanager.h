@@ -5,7 +5,7 @@
 #include "../boot/boot.h"
 #include "../safety/ISafety.h"
 #include "../logger/EventLogger.h"
-#include "../config/config.h"
+#include "../config/Settings.h"
 
 enum class CommandResult {
     SUCCESS,
@@ -91,9 +91,9 @@ public:
             }
 
             Log.log("[Manager] Executing hard power-off. Holding power button for " +
-                    String(HARD_POWER_OFF_PRESS_IN_MILLIS) + "ms");
-            _power->startLongPress(HARD_POWER_OFF_PRESS_IN_MILLIS);
-            _boot->startShutdown(HARD_POWER_OFF_PRESS_IN_MILLIS + 5000);
+                    String(settings.hardPowerOffMillis()) + "ms");
+            _power->startLongPress(settings.hardPowerOffMillis());
+            _boot->startShutdown(settings.hardPowerOffMillis() + 5000);
             return CommandResult::SUCCESS;
         }
 

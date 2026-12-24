@@ -1,6 +1,7 @@
 #include "boot.h"
 #include "BootStrategy.h"
 #include "../config/config.h"
+#include "../config/Settings.h"
 #include "../logger/EventLogger.h"
 
 Boot::Boot(IKeyboard *kb) : _kb(kb) {
@@ -21,9 +22,9 @@ long Boot::getCoolDownRemaining() {
     unsigned long timeInState = millis() - _stateStartTime;
     unsigned long elapsedSeconds = timeInState / 1000;
 
-    if (elapsedSeconds >= COOLDOWN_PERIOD_IN_SECONDS) return 0;
+    if (elapsedSeconds >= settings.cooldownSeconds()) return 0;
 
-    return COOLDOWN_PERIOD_IN_SECONDS - elapsedSeconds;
+    return settings.cooldownSeconds() - elapsedSeconds;
 }
 
 void Boot::startSequence(String os, String strategy) {
@@ -36,7 +37,7 @@ void Boot::startSequence(String os, String strategy) {
     _stateStartTime = millis();
     _lastHeartbeat = millis();
 
-    Log.log("[Boot] Started Async Wait (" + String(TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS) + "ms)");
+    Log.log("[Boot] Started Async Wait (" + String(settings.bootMenuWaitMillis()) + "ms)");
 }
 
 void Boot::startShutdown(unsigned long lockMillis) {
@@ -55,7 +56,7 @@ void Boot::update() {
             break;
 
         case BOOTING_UP:
-            if (timeInState >= TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS) {
+            if (timeInState >= settings.bootMenuWaitMillis()) {
                 _state = NAVIGATING;
                 performNavigation();
 
@@ -74,7 +75,7 @@ void Boot::update() {
             break;
 
         case COOLING_DOWN:
-            if (timeInState >= (COOLDOWN_PERIOD_IN_SECONDS * 1000)) {
+            if (timeInState >= (settings.cooldownSeconds() * 1000)) {
                 _state = IDLE;
                 Log.log("[Boot] System Ready (Idle)");
             }
@@ -114,7 +115,7 @@ void Boot::performNavigation() {
     }
 
     if (_targetOs == OS_NAME_SECONDARY) {
-        for (int i = 0; i < GRUB_SECONDARY_OS_POSITION - 1; i++) {
+        for (int i = 0; i < settings.grubSecondaryPosition() - 1; i++) {
             _kb->pressKey(KEY_DOWN);
             delay(150); _kb->releaseAll(); delay(350);
         }

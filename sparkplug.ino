@@ -11,8 +11,10 @@
 #include "src/logger/EventLogger.h"
 #include <Arduino.h>
 #include "src/core/systemmanager.h"
+#include "src/config/NvsSettingsStore.h"
 
 Relay hwRelay;
+NvsSettingsStore settingsStore;
 GpioPowerSense hwPowerSense;
 USBKeyboard hwKb;
 
@@ -33,6 +35,8 @@ void setup() {
     delay(2000);
 
     Log.log("Starting system");
+
+    settings.begin(&settingsStore);
 
     power.setup();
     hwPowerSense.configure();

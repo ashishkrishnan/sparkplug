@@ -16,25 +16,26 @@ static const char* WIFI_SSID = LOCAL_WIFI_SSID;
 static const char* WIFI_PASS = SECRET_WIFI_PASSWORD;
 
 // Your target PC Config
+// (*) = default only; changeable at runtime on the homepage or with POST /config.
 static const char* OS_NAME_PRIMARY = "ubuntu";
 static const char* OS_NAME_SECONDARY = "windows";
-static constexpr int TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS = 19000;
-static constexpr int GRUB_SECONDARY_OS_POSITION = 5;
-static const char* TARGET_PC_IP_ADDRESS = "192.168.0.10";
+static constexpr int TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS = 19000; // (*)
+static constexpr int GRUB_SECONDARY_OS_POSITION = 5; // (*)
+static const char* TARGET_PC_IP_ADDRESS = "192.168.0.10"; // (*)
 
 // ---- Advanced Configuration ----
 static constexpr uint8_t VIRTUAL_MAC_HEX_PRIMARY = 0xAA;
 static constexpr uint8_t VIRTUAL_MAC_HEX_SECONDARY = 0xBB;
 
 static constexpr int REFRESH_INTERVAL_FOR_HEALTH_API_IN_SECONDS = 30;
-constexpr unsigned long COOLDOWN_PERIOD_IN_SECONDS = 60;
+constexpr unsigned long COOLDOWN_PERIOD_IN_SECONDS = 60; // (*)
 // One of the strategies in src/boot/BootStrategy.h ("standard", "aggressive", "hold").
 // http://<sparkplug>/strategies lists them with descriptions.
-static const char* DEFAULT_BOOT_STRATEGY = "standard";
+static const char* DEFAULT_BOOT_STRATEGY = "standard"; // (*)
 
 // How long the power button is held for a hard power-off (/shutdown?hard=true).
 // ATX boards cut power after roughly 4 seconds.
-static constexpr unsigned long HARD_POWER_OFF_PRESS_IN_MILLIS = 6000;
+static constexpr unsigned long HARD_POWER_OFF_PRESS_IN_MILLIS = 6000; // (*)
 
 // ESP Configuration
 static constexpr uint8_t PIN_RELAY = 4;

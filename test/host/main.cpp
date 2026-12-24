@@ -1,11 +1,13 @@
 #include <Arduino.h>
 #include "testing.h"
+#include "../../src/config/Settings.h"
 
 int main() {
     int failedTests = 0;
 
     for (const TestCase &test : allTests()) {
         FakeClock::reset();
+        settings.begin(nullptr);
         int failuresBefore = failureCount();
         test.run();
         bool passed = failureCount() == failuresBefore;

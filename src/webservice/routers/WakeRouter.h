@@ -3,6 +3,7 @@
 
 #include <WebServer.h>
 #include "../../core/systemmanager.h"
+#include "../../config/Settings.h"
 
 class WakeRouter {
 public:
@@ -16,7 +17,7 @@ public:
             os = OS_NAME_SECONDARY;
         }
 
-        String strategy = server.hasArg("strategy") ? server.arg("strategy") : DEFAULT_BOOT_STRATEGY;
+        String strategy = server.hasArg("strategy") ? server.arg("strategy") : settings.defaultStrategy();
         CommandResult result = system_manager.triggerWake(os, strategy, force, "Web");
 
         switch (result) {

@@ -1,6 +1,7 @@
 #include "wol.h"
 
 #include "../config/config.h"
+#include "../config/Settings.h"
 #include "../logger/EventLogger.h"
 
 Wol::Wol() {
@@ -31,5 +32,5 @@ void Wol::handleWolLoop() {
     }
 
     const char *os = (target == WolTarget::Secondary) ? OS_NAME_SECONDARY : OS_NAME_PRIMARY;
-    onWakeUp(os, DEFAULT_BOOT_STRATEGY);
+    onWakeUp(os, settings.defaultStrategy());
 }
