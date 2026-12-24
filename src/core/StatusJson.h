@@ -22,6 +22,10 @@ public:
         json += "\"os\": " + quotedOrNull(status.lastBootKnown, status.lastBootOs.c_str()) + ", ";
         json += "\"seconds_ago\": " + (status.lastBootKnown ? String(status.lastBootSecondsAgo) : String("null"));
 
+        json += "}, \"restart\": {";
+        json += "\"state\": \"" + String(status.restartState) + "\", ";
+        json += "\"reason\": " + quotedOrNull(status.restartReason.length() > 0, status.restartReason.c_str());
+
         json += "}, \"os_count\": " + String(status.dualBoot ? 2 : 1) + ", ";
         json += "\"dual_boot\": " + String(status.dualBoot ? "true" : "false");
         json += "}";

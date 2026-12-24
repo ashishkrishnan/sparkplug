@@ -166,6 +166,7 @@ TEST(status_json_for_an_idle_device_that_has_not_booted_the_target) {
           "{\"target\": {\"power\": \"off\", \"source\": \"ping\", \"reliable\": false, \"age_s\": 0}, "
           "\"sequence\": {\"state\": \"ready\", \"action\": null, \"cooldown_remaining_s\": 0}, "
           "\"last_boot\": {\"os\": null, \"seconds_ago\": null}, "
+          "\"restart\": {\"state\": \"none\", \"reason\": null}, "
           "\"os_count\": 2, \"dual_boot\": true}");
 }
 

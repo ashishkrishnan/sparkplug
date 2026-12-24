@@ -39,6 +39,8 @@ struct SystemStatus {
     String lastBootOs;
     unsigned long lastBootSecondsAgo = 0;
     bool dualBoot = true;
+    const char *restartState = "none";
+    String restartReason;
 };
 
 class SystemManager {
@@ -56,6 +58,16 @@ private:
     String _lastBootOs;
     unsigned long _lastBootAt = 0;
 
+    bool _restartPending = false;
+    String _restartOs;
+    String _restartStrategy;
+    unsigned long _restartStartedAt = 0;
+    unsigned long _restartLastCheck = 0;
+    bool _restartSeenOff = false;
+    unsigned long _restartOffSince = 0;
+    const char *_restartState = "none";
+    String _restartReason;
+
     bool readTargetOnline() {
         _targetOnline = _safety->isTargetOnline();
         _targetReadAt = millis();
@@ -71,6 +83,50 @@ private:
         _lastBootKnown = true;
         _lastBootOs = settings.isDualBoot() ? os : String(OS_NAME_PRIMARY);
         _lastBootAt = millis();
+    }
+
+    void failRestart(const char *reason) {
+        _restartPending = false;
+        _restartState = "failed";
+        _restartReason = reason;
+        Log.log("[Manager] Restart failed: " + String(reason));
+    }
+
+    void updateRestart() {
+        if (!_restartPending || _boot->isBusy()) return;
+
+        unsigned long now = millis();
+        if (now - _restartLastCheck < RESTART_CHECK_INTERVAL_IN_SECONDS * 1000) return;
+        _restartLastCheck = now;
+
+        if (readTargetOnline()) {
+            _restartSeenOff = false;
+            if (now - _restartStartedAt >= RESTART_POWER_OFF_TIMEOUT_IN_SECONDS * 1000) {
+                failRestart("target did not power off");
+            }
+            return;
+        }
+
+        if (!_restartSeenOff) {
+            _restartSeenOff = true;
+            _restartOffSince = now;
+        }
+
+        unsigned long settleSeconds = _safety->isTargetStateReliable()
+                                          ? RESTART_OFF_SETTLE_WITH_POWER_SENSE_IN_SECONDS
+                                          : RESTART_OFF_SETTLE_IN_SECONDS;
+        if (now - _restartOffSince < settleSeconds * 1000) return;
+
+        if (!_safety->isThermalSafe()) {
+            failRestart("thermal limit exceeded");
+            return;
+        }
+
+        Log.log("[Manager] Target PC is off. Executing Wake for " + _restartOs);
+        _restartPending = false;
+        _restartState = "ok";
+        startWake(_restartOs, _restartStrategy);
+        _action = "restart";
     }
 
 public:
@@ -146,6 +202,48 @@ public:
         return CommandResult::SUCCESS;
     }
 
+    CommandResult triggerRestart(String os, String strategy, bool force = false, String source = "Unknown") {
+        Log.log("[Manager] Restart Request from " + source);
+
+        if (!_safety->isThermalSafe()) {
+            return CommandResult::THERMAL_UNSAFE;
+        }
+
+        if (isBusy()) {
+            return CommandResult::BUSY;
+        }
+
+        if (!force && _boot->isCoolingDown()) {
+            Log.log("[Manager] Restart Rejected. Cooling down in progress (" + String(_boot->getCoolDownRemaining()) + "s)");
+            return CommandResult::COOLING_DOWN;
+        }
+
+        _restartReason = "";
+
+        if (!readTargetOnline()) {
+            Log.log("[Manager] Target PC is already off. Executing Wake for " + os);
+            _restartState = "ok";
+            startWake(os, strategy);
+            _action = "restart";
+            return CommandResult::SUCCESS;
+        }
+
+        Log.log("[Manager] Target PC is online. Shutting down before waking " + os);
+        _power->triggerPulse();
+        _boot->startShutdown();
+
+        _action = "restart";
+        _restartPending = true;
+        _restartState = "in_progress";
+        _restartOs = os;
+        _restartStrategy = strategy;
+        _restartStartedAt = millis();
+        _restartLastCheck = millis();
+        _restartSeenOff = false;
+
+        return CommandResult::SUCCESS;
+    }
+
     SystemStatus status() {
         bool stale = (millis() - _targetReadAt) >= TARGET_STATE_MAX_AGE_IN_SECONDS * 1000;
         if (!_targetRead || (stale && !isBusy())) readTargetOnline();
@@ -161,11 +259,13 @@ public:
         status.lastBootOs = _lastBootOs;
         status.lastBootSecondsAgo = _lastBootKnown ? (millis() - _lastBootAt) / 1000 : 0;
         status.dualBoot = settings.isDualBoot();
+        status.restartState = _restartState;
+        status.restartReason = _restartReason;
         return status;
     }
 
     bool isBusy() {
-        return _boot && _boot->isBusy();
+        return _restartPending || (_boot && _boot->isBusy());
     }
 
     long getCoolDownRemaining() {
@@ -175,6 +275,7 @@ public:
     void update() {
         if (_power) _power->update();
         if (_boot) _boot->update();
+        updateRestart();
     }
 };
 

@@ -4,7 +4,7 @@ CXX      ?= c++
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wno-unused-variable -Wno-unused-const-variable
 INCLUDES := -Ishim -I.
 BUILD    := build
-SOURCES  := main.cpp test_boot.cpp test_systemmanager.cpp test_wolpacket.cpp test_settings.cpp test_homepage.cpp test_setuppage.cpp test_status.cpp ../../src/boot/boot.cpp
+SOURCES  := main.cpp test_boot.cpp test_systemmanager.cpp test_wolpacket.cpp test_settings.cpp test_homepage.cpp test_setuppage.cpp test_status.cpp test_restart.cpp ../../src/boot/boot.cpp
 
 .PHONY: test homepage clean
 test: $(BUILD)/host_tests

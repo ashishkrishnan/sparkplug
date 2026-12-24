@@ -38,6 +38,13 @@ static const char* DEFAULT_BOOT_STRATEGY = "standard"; // (*)
 // ATX boards cut power after roughly 4 seconds.
 static constexpr unsigned long HARD_POWER_OFF_PRESS_IN_MILLIS = 6000; // (*)
 
+// Restart (/restart): shut down, wait until the target is off, then wake.
+static constexpr unsigned long RESTART_POWER_OFF_TIMEOUT_IN_SECONDS = 120;
+static constexpr unsigned long RESTART_CHECK_INTERVAL_IN_SECONDS = 5;
+// With ping the network stops before the power does, so wait longer before pressing the button again.
+static constexpr unsigned long RESTART_OFF_SETTLE_IN_SECONDS = 15;
+static constexpr unsigned long RESTART_OFF_SETTLE_WITH_POWER_SENSE_IN_SECONDS = 3;
+
 // ESP Configuration
 static constexpr uint8_t PIN_RELAY = 4;
 static const float MAX_TEMP_C = 85.0;
