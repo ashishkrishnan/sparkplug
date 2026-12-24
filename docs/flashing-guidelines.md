@@ -29,6 +29,8 @@ static constexpr int GRUB_SECONDARY_OS_POSITION = 5;
 static const char* TARGET_PC_IP_ADDRESS = "192.168.0.10";
 ```
 
+To require a token on requests that control the PC or change settings, also add `#define SPARKPLUG_API_TOKEN "a-long-random-string"` to `wifi.h`. See the [API docs](api-docs.md#api-token-optional).
+
 > [!NOTE]
 > The boot menu wait, GRUB position, target IP, default strategy, cooldown and hard power-off hold time are defaults.
 > After flashing you can change them on the homepage (`http://<sparkplug>/`) or with `POST /config`. See the [API docs](api-docs.md).

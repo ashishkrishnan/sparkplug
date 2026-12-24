@@ -40,6 +40,43 @@ curl -d "reset=true" "http://<sparkplug>/config"   # back to the config.h defaul
 
 If any value is invalid, nothing is changed and the response is `400` with the reason.
 
+<br>*Status* : <br>`http://<sparkplug>/status`
+
+The state of the target PC and of Sparkplug's current sequence, as JSON for scripts. Cheap to poll every few seconds.
+
+```json
+{
+  "target": { "power": "on", "source": "ping", "reliable": false, "age_s": 3 },
+  "sequence": { "state": "ready", "action": null, "cooldown_remaining_s": 0 },
+  "last_boot": { "os": "ubuntu", "seconds_ago": 1820 },
+  "restart": { "state": "none", "reason": null },
+  "os_count": 2,
+  "dual_boot": true
+}
+```
+
+| Field | Meaning |
+|:------|:--------|
+| `target.power` | `on` or `off`. |
+| `target.source`, `target.reliable` | `gpio` and `true` when a power-sense pin is wired; otherwise `ping` and `false`, which is a guess: a PC that is on but does not answer ping, is still booting, or is suspended reads as `off`. |
+| `target.age_s` | Age of the reading. A reading is reused for up to 10 seconds, and is never refreshed while a sequence is busy, so polling does not delay boot-menu keystrokes. |
+| `sequence.state` | `ready`, `busy` or `cooling_down`. |
+| `sequence.action` | `wake`, `shutdown` or `restart` while busy or cooling down, otherwise `null`. |
+| `sequence.cooldown_remaining_s` | Seconds of cooldown left, `0` when not cooling down. |
+| `last_boot` | The OS Sparkplug last booted the PC into and how long ago. `null` until Sparkplug has woken the PC since its own last restart; it does not know about a PC switched on by hand. |
+| `restart.state` | `none`, `in_progress`, `ok` or `failed`, for the most recent `/restart`. `reason` is set when it failed. |
+
+<br>*Restart into an OS* : <br>`http://<sparkplug>/restart?os=ubuntu`
+
+Shuts the PC down, waits until it is really off, then runs the normal wake sequence for the chosen OS. Use it to move a running PC to the other OS. **Unsaved work on the PC is lost if the OS does not save it on shutdown.** `/wake` never does this; it still answers `409` for a running PC.
+
+- Parameters: `os`, `strategy` and `force`, with the same meaning as for `/wake`.
+- The request returns as soon as the shutdown press is sent. Follow progress in `/status`: `sequence.action` is `restart` and `restart.state` goes from `in_progress` to `ok` or `failed`.
+- It waits up to 120 seconds for the PC to power off. With ping it then waits a further 15 seconds, because the network stops before the power does; with a power-sense pin, 3 seconds.
+- It fails with reason `target did not power off` if the PC is still on after 120 seconds, or `thermal limit exceeded` if Sparkplug is too hot when it is time to wake.
+- If the PC is already off, it simply wakes it.
+- While a restart is in progress, `/wake`, `/shutdown` and `/restart` answer `429`.
+
 <br>*Wake up*
 <br> `http://<sparkplug>/wake` (default os)
 
@@ -123,14 +160,15 @@ Plain-text event history (about the last 100KB), oldest first. It is stored on f
 [22-12-2025 10:19:31 PM] [Sparkplug] Boot Complete - All systems go!
 ```
 
-#### Responses for `/wake` and `/shutdown`
+#### Responses for `/wake`, `/shutdown` and `/restart`
 
 | Status | Meaning |
 |:-------|:--------|
 | `200`  | Sequence started. |
 | `409`  | Nothing to do: the target PC is already online (wake) or already offline (shutdown). |
 | `429`  | A sequence is in progress, or the cooldown period is active. |
-| `503`  | Sparkplug is above its thermal limit (wake only). |
+| `401`  | An API token is configured and the request did not carry it. |
+| `503`  | Sparkplug is above its thermal limit (wake and restart). |
 
 <br>*Debug*: <br>`http://<sparkplug>/debug/type?key=a`
 
@@ -139,3 +177,23 @@ Supported Special keys
 `enter`, `esc`, `back`, `right`, `left`, `up`, `down`, `shift` and `win` (windows key)
 
 Note: Use this if you want to test if the Sparkplug is getting detected as a keyboard.
+#### API token (optional)
+
+Off by default. To turn it on, add this line to `src/config/wifi.h` and reflash:
+
+```cpp
+#define SPARKPLUG_API_TOKEN "a-long-random-string"
+```
+
+`/wake`, `/shutdown`, `/restart`, `POST /config` and `/debug/type` then answer `401` unless the request carries the token, either way:
+
+```bash
+curl -H "Authorization: Bearer a-long-random-string" "http://<sparkplug>/wake?os=ubuntu"
+curl "http://<sparkplug>/wake?os=ubuntu&token=a-long-random-string"
+```
+
+The header is preferred, because a token in a URL can end up in logs and browser history. The read-only pages (`/`, `/status`, `/health`, `/logs`, `/strategies`, `GET /config`) and Wake-on-LAN packets do not need the token; magic packets have their own SecureOn password. The homepage and setup page show a token field when a token is configured. Requests travel over plain HTTP, so the token only keeps out casual access on a network you already trust.
+
+#### Suspended PCs
+
+Sparkplug cannot tell a suspended (sleeping) PC from one that is off. A suspended PC does not answer ping, and a power LED that blinks during sleep reads as on or off depending on the moment it is sampled. A `/wake` sent to a suspended PC therefore presses the power button, which resumes it, and then types the boot-menu keystrokes into the resumed session. If the PC may be suspended, disable suspend on it, or use `os_count=1` so no keystrokes are sent.

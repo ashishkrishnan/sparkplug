@@ -51,8 +51,9 @@ A relay on the power header has none of those dependencies, and Sparkplug can ch
 5. Open `http://sparkplug.local/` and answer the three setup questions. Then shut the PC down and try `http://sparkplug.local/wake`.
 
 > [!WARNING]
-> **Sparkplug has no authentication.** Anyone on your network can wake or shut down the PC, send keystrokes to it and update the firmware over WiFi.
+> **Sparkplug has no authentication by default.** Anyone on your network can wake or shut down the PC, send keystrokes to it and update the firmware over WiFi.
 > Keep it on a network you trust and never expose it to the internet (no port forwarding).
+> You can require a shared [API token](docs/api-docs.md#api-token-optional) for the control and settings requests.
 
 ---
 
@@ -105,6 +106,8 @@ All endpoints answer plain HTTP GET requests, so they work from a browser or `cu
 | `/` | | Homepage: status, wake/shutdown buttons and a settings form. |
 | `/setup` | | First-time setup: one or two operating systems, target IP, boot menu. |
 | `/config` | setting names | Shows the runtime settings (GET) or changes them (POST). |
+| `/status` | | Target PC on/off, sequence state and last booted OS as JSON, for scripts. |
+| `/restart` | `os`, `strategy`, `force` | Shuts the PC down, waits until it is off, then boots the chosen OS. |
 | `/wake` | `os`, `strategy`, `force` | Powers on the PC and selects the OS. |
 | `/shutdown` | `force`, `hard` | Shuts the PC down. |
 | `/health` | `refresh` | Device status as JSON, including the virtual MAC addresses. |
@@ -248,6 +251,7 @@ pio run -e esp32-s3-devkitc-1 -t upload
 | **`/wake` answers "already Online" while the PC is off, or `/shutdown` answers "already Offline" while it is on** | The on/off check is wrong. Make sure `TARGET_PC_IP_ADDRESS` is correct and the PC answers ping (Windows blocks it by default), or wire the power-sense pin. |
 | **PC turns on or boot-loops when the ESP32 restarts** | The relay jumper is set to L. Set it to **H**. |
 | **`/shutdown` answers "Shutdown Sequence Started" but the PC stays on** | The OS decides what a power-button press does. Set the power button action to "Shut down" in the OS power settings. For a frozen PC use `hard=true`. |
+| **Keystrokes are typed into a PC that was asleep** | Sparkplug cannot tell a suspended PC from one that is off. Disable suspend on the PC. |
 | **Requests answer "cooldown period"** | A wake or shutdown just ran. Wait, or add `force=true`. |
 | **`sparkplug.local` does not resolve** | Your device does not support mDNS. Use the IP address from your router instead. |
 
