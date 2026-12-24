@@ -7,4 +7,7 @@
 static const char* LOCAL_WIFI_SSID = "<Your Wifi SSID>";
 static const char* SECRET_WIFI_PASSWORD = "<Your Wifi Password>";
 
+// Optional: require this token on requests that control the PC or change settings.
+// #define SPARKPLUG_API_TOKEN "change-me"
+
 #endif //WIFICONFIG_H

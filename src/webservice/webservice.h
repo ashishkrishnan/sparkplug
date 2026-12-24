@@ -16,5 +16,8 @@ public:
     void setupWebAPI(Connectivity &network, IKeyboard &keyboard);
 
     void handleWebAPILoop();
+
+private:
+    bool authorized();
 };
 #endif

@@ -68,6 +68,13 @@ static constexpr unsigned long WIFI_CONNECT_TIMEOUT_IN_SECONDS = 30;
 static constexpr unsigned long WIFI_RECONNECT_INTERVAL_IN_SECONDS = 30;
 
 // Web server
+// Optional shared token for /wake, /shutdown, /restart, POST /config and /debug/type.
+// Define SPARKPLUG_API_TOKEN in wifi.h (gitignored) to turn it on; empty means off.
+#ifdef SPARKPLUG_API_TOKEN
+static const char* API_TOKEN = SPARKPLUG_API_TOKEN;
+#else
+static const char* API_TOKEN = "";
+#endif
 static constexpr int HTTP_PORT = 80;
 
 // Wake-on-Lan
