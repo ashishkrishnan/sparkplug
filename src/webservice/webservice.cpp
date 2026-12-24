@@ -9,6 +9,7 @@
 #include "routers/ConfigRouter.h"
 #include "routers/HomeRouter.h"
 #include "routers/StatusRouter.h"
+#include "routers/RestartRouter.h"
 
 WebService::WebService() : server(HTTP_PORT) {
 }
@@ -49,6 +50,10 @@ void WebService::setupWebAPI(Connectivity &network, IKeyboard &keyboard) {
 
     server.on("/shutdown", HTTP_ANY, [this]() {
         ShutdownRouter::handle(server);
+    });
+
+    server.on("/restart", HTTP_ANY, [this]() {
+        RestartRouter::handle(server);
     });
 
     server.on("/strategies", HTTP_GET, [this]() {
