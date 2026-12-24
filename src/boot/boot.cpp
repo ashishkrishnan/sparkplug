@@ -33,6 +33,13 @@ void Boot::startSequence(String os, String strategy) {
     _targetOs = os;
     _strategy = strategy;
 
+    if (!settings.isDualBoot()) {
+        _state = COOLING_DOWN;
+        _stateStartTime = millis();
+        Log.log("[Boot] Single OS: no boot menu navigation. Cooling down.");
+        return;
+    }
+
     _state = BOOTING_UP;
     _stateStartTime = millis();
     _lastHeartbeat = millis();

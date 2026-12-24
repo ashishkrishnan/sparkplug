@@ -173,3 +173,21 @@ TEST(changed_setting_drives_the_hard_power_off_hold_time) {
     manager.update();
     CHECK(relay.log == "[HIGH][LOW]");
 }
+
+TEST(settings_default_to_two_operating_systems) {
+    Settings subject;
+
+    CHECK(subject.isDualBoot() == (NUMBER_OF_OPERATING_SYSTEMS == 2));
+}
+
+TEST(settings_os_count_is_one_or_two) {
+    Settings subject;
+    String error;
+
+    CHECK(subject.set(Settings::OS_COUNT, "1", error));
+    CHECK(!subject.isDualBoot());
+    CHECK(subject.set(Settings::OS_COUNT, "2", error));
+    CHECK(subject.isDualBoot());
+    CHECK(rejects(subject, Settings::OS_COUNT, "0"));
+    CHECK(rejects(subject, Settings::OS_COUNT, "3"));
+}

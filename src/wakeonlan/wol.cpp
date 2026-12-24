@@ -31,6 +31,7 @@ void Wol::handleWolLoop() {
         return;
     }
 
-    const char *os = (target == WolTarget::Secondary) ? OS_NAME_SECONDARY : OS_NAME_PRIMARY;
+    bool secondary = (target == WolTarget::Secondary) && settings.isDualBoot();
+    const char *os = secondary ? OS_NAME_SECONDARY : OS_NAME_PRIMARY;
     onWakeUp(os, settings.defaultStrategy());
 }

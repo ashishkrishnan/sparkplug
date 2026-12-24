@@ -4,6 +4,7 @@
 #include "../../src/boot/boot.h"
 #include "../../src/boot/BootStrategy.h"
 #include "../../src/config/config.h"
+#include "../../src/config/Settings.h"
 
 static const unsigned long COOLDOWN_MILLIS = COOLDOWN_PERIOD_IN_SECONDS * 1000;
 
@@ -176,4 +177,23 @@ TEST(strategy_descriptions_are_safe_to_embed_in_json) {
         CHECK(strlen(strategy.description) > 0);
         CHECK(strpbrk(strategy.description, "\"\\\n") == nullptr);
     }
+}
+
+TEST(single_os_boot_sends_no_keys_and_goes_straight_to_cooldown) {
+    String error;
+    settings.set(Settings::OS_COUNT, "1", error);
+    MockKeyboard keyboard;
+    Boot boot(&keyboard);
+
+    boot.startSequence(OS_NAME_SECONDARY, "aggressive");
+    CHECK(!boot.isBusy());
+    CHECK(boot.isCoolingDown());
+
+    FakeClock::advance(TIME_TAKEN_TO_REACH_BOOT_MENU_IN_MILLIS);
+    boot.update();
+    CHECK(keyboard.pressed.empty());
+
+    FakeClock::advance(COOLDOWN_MILLIS);
+    boot.update();
+    CHECK(!boot.isCoolingDown());
 }

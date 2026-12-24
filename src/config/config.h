@@ -16,6 +16,7 @@ static const char* WIFI_SSID = LOCAL_WIFI_SSID;
 static const char* WIFI_PASS = SECRET_WIFI_PASSWORD;
 
 // Your target PC Config
+static constexpr int NUMBER_OF_OPERATING_SYSTEMS = 2; // (*) 1 = power control only, no boot menu keystrokes
 // (*) = default only; changeable at runtime on the homepage or with POST /config.
 static const char* OS_NAME_PRIMARY = "ubuntu";
 static const char* OS_NAME_SECONDARY = "windows";

@@ -16,6 +16,7 @@ public:
         } else if (os == "secondary" || os == OS_NAME_SECONDARY || os == "second") {
             os = OS_NAME_SECONDARY;
         }
+        if (!settings.isDualBoot()) os = OS_NAME_PRIMARY;
 
         String strategy = server.hasArg("strategy") ? server.arg("strategy") : settings.defaultStrategy();
         CommandResult result = system_manager.triggerWake(os, strategy, force, "Web");

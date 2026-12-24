@@ -27,8 +27,10 @@ public:
     static constexpr const char *TARGET_IP = "target_ip";
     static constexpr const char *COOLDOWN_S = "cooldown_s";
     static constexpr const char *HARD_OFF_MS = "hard_off_ms";
+    static constexpr const char *OS_COUNT = "os_count";
 
-    static constexpr const char *KEYS[] = {BOOT_WAIT_MS, GRUB_POSITION, STRATEGY, TARGET_IP, COOLDOWN_S, HARD_OFF_MS};
+    static constexpr const char *KEYS[] = {BOOT_WAIT_MS, GRUB_POSITION, STRATEGY, TARGET_IP, COOLDOWN_S, HARD_OFF_MS,
+                                           OS_COUNT};
 
     Settings() : _values(defaults()) {}
 
@@ -77,6 +79,7 @@ public:
     const String &targetIp() const { return _values.targetIp; }
     unsigned long cooldownSeconds() const { return _values.cooldownSeconds; }
     unsigned long hardPowerOffMillis() const { return _values.hardPowerOffMillis; }
+    bool isDualBoot() const { return _values.osCount == 2; }
 
 private:
     struct Values {
@@ -86,6 +89,7 @@ private:
         String targetIp;
         unsigned long cooldownSeconds;
         unsigned long hardPowerOffMillis;
+        int osCount;
     };
 
     Values _values;
@@ -98,7 +102,8 @@ private:
             String(DEFAULT_BOOT_STRATEGY),
             String(TARGET_PC_IP_ADDRESS),
             COOLDOWN_PERIOD_IN_SECONDS,
-            HARD_POWER_OFF_PRESS_IN_MILLIS
+            HARD_POWER_OFF_PRESS_IN_MILLIS,
+            NUMBER_OF_OPERATING_SYSTEMS
         };
     }
 
@@ -109,6 +114,7 @@ private:
         if (strcmp(key, TARGET_IP) == 0) return values.targetIp;
         if (strcmp(key, COOLDOWN_S) == 0) return String(values.cooldownSeconds);
         if (strcmp(key, HARD_OFF_MS) == 0) return String(values.hardPowerOffMillis);
+        if (strcmp(key, OS_COUNT) == 0) return String(values.osCount);
         return String();
     }
 
@@ -149,6 +155,11 @@ private:
         if (strcmp(key, HARD_OFF_MS) == 0) {
             if (!parseNumber(key, value, 4000, 15000, number, error)) return false;
             values.hardPowerOffMillis = number;
+            return true;
+        }
+        if (strcmp(key, OS_COUNT) == 0) {
+            if (!parseNumber(key, value, 1, 2, number, error)) return false;
+            values.osCount = (int) number;
             return true;
         }
 

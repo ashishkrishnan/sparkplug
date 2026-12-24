@@ -163,3 +163,16 @@ TEST(hard_power_off_is_skipped_when_power_sense_says_the_pc_is_off) {
     CHECK(rig.manager.triggerShutdown("Test", false, true) == CommandResult::ALREADY_OFFLINE);
     CHECK(rig.relay.log == "");
 }
+
+TEST(single_os_wake_presses_the_power_button_and_types_nothing) {
+    String error;
+    settings.set(Settings::OS_COUNT, "1", error);
+    Rig rig;
+
+    CHECK(rig.wake() == CommandResult::SUCCESS);
+    rig.finishBootSequence();
+
+    CHECK(rig.relay.log == ONE_PULSE);
+    CHECK(rig.keyboard.pressed.empty());
+    CHECK(rig.wake() == CommandResult::COOLING_DOWN);
+}
