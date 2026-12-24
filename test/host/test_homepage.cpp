@@ -77,6 +77,7 @@ TEST(homepage_form_posts_every_setting_to_config) {
 
     CHECK(contains(page, "<form method=post action=/config>"));
     for (const char *key : Settings::KEYS) {
+        if (strcmp(key, Settings::SETUP_DONE) == 0) continue;
         CHECK(contains(page, std::string(" name=") + key));
     }
 }
@@ -125,6 +126,12 @@ TEST(homepage_for_a_single_os_offers_one_wake_and_hides_boot_menu_settings) {
     CHECK(!contains(page, " name=strategy"));
     CHECK(contains(page, "name=os_count value=\"1\""));
     CHECK(contains(page, " name=target_ip"));
+}
+
+TEST(homepage_links_to_setup) {
+    Rendered page = render(sampleStatus());
+
+    CHECK(contains(page, "<a href=/setup>"));
 }
 
 TEST(homepage_outlines_the_element_that_has_keyboard_focus) {

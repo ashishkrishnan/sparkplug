@@ -174,10 +174,11 @@ TEST(changed_setting_drives_the_hard_power_off_hold_time) {
     CHECK(relay.log == "[HIGH][LOW]");
 }
 
-TEST(settings_default_to_two_operating_systems) {
+TEST(settings_default_to_two_operating_systems_and_setup_not_done) {
     Settings subject;
 
     CHECK(subject.isDualBoot() == (NUMBER_OF_OPERATING_SYSTEMS == 2));
+    CHECK(!subject.isSetupDone());
 }
 
 TEST(settings_os_count_is_one_or_two) {
@@ -190,4 +191,34 @@ TEST(settings_os_count_is_one_or_two) {
     CHECK(subject.isDualBoot());
     CHECK(rejects(subject, Settings::OS_COUNT, "0"));
     CHECK(rejects(subject, Settings::OS_COUNT, "3"));
+}
+
+TEST(settings_setup_done_is_true_or_false_and_reset_clears_it) {
+    MockSettingsStore store;
+    Settings subject;
+    subject.begin(&store);
+    String error;
+
+    CHECK(rejects(subject, Settings::SETUP_DONE, "yes"));
+    CHECK(subject.set(Settings::SETUP_DONE, "true", error));
+    CHECK(subject.isSetupDone());
+    CHECK(subject.get(Settings::SETUP_DONE) == "true");
+
+    subject.reset();
+    CHECK(!subject.isSetupDone());
+}
+
+TEST(setup_done_survives_a_restart) {
+    MockSettingsStore store;
+    Settings beforeRestart;
+    beforeRestart.begin(&store);
+    String error;
+    beforeRestart.set(Settings::SETUP_DONE, "true", error);
+    beforeRestart.set(Settings::OS_COUNT, "1", error);
+
+    Settings afterRestart;
+    afterRestart.begin(&store);
+
+    CHECK(afterRestart.isSetupDone());
+    CHECK(!afterRestart.isDualBoot());
 }

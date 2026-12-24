@@ -22,6 +22,10 @@ void WebService::setupWebAPI(Connectivity &network, IKeyboard &keyboard) {
         HomeRouter::handle(server, *_network);
     });
 
+    server.on("/setup", HTTP_GET, [this]() {
+        HomeRouter::handleSetup(server);
+    });
+
     server.on("/config", HTTP_GET, [this]() {
         ConfigRouter::handleGet(server);
     });

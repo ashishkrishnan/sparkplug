@@ -28,9 +28,10 @@ public:
     static constexpr const char *COOLDOWN_S = "cooldown_s";
     static constexpr const char *HARD_OFF_MS = "hard_off_ms";
     static constexpr const char *OS_COUNT = "os_count";
+    static constexpr const char *SETUP_DONE = "setup_done";
 
     static constexpr const char *KEYS[] = {BOOT_WAIT_MS, GRUB_POSITION, STRATEGY, TARGET_IP, COOLDOWN_S, HARD_OFF_MS,
-                                           OS_COUNT};
+                                           OS_COUNT, SETUP_DONE};
 
     Settings() : _values(defaults()) {}
 
@@ -80,6 +81,7 @@ public:
     unsigned long cooldownSeconds() const { return _values.cooldownSeconds; }
     unsigned long hardPowerOffMillis() const { return _values.hardPowerOffMillis; }
     bool isDualBoot() const { return _values.osCount == 2; }
+    bool isSetupDone() const { return _values.setupDone; }
 
 private:
     struct Values {
@@ -90,6 +92,7 @@ private:
         unsigned long cooldownSeconds;
         unsigned long hardPowerOffMillis;
         int osCount;
+        bool setupDone;
     };
 
     Values _values;
@@ -103,7 +106,8 @@ private:
             String(TARGET_PC_IP_ADDRESS),
             COOLDOWN_PERIOD_IN_SECONDS,
             HARD_POWER_OFF_PRESS_IN_MILLIS,
-            NUMBER_OF_OPERATING_SYSTEMS
+            NUMBER_OF_OPERATING_SYSTEMS,
+            false
         };
     }
 
@@ -115,6 +119,7 @@ private:
         if (strcmp(key, COOLDOWN_S) == 0) return String(values.cooldownSeconds);
         if (strcmp(key, HARD_OFF_MS) == 0) return String(values.hardPowerOffMillis);
         if (strcmp(key, OS_COUNT) == 0) return String(values.osCount);
+        if (strcmp(key, SETUP_DONE) == 0) return String(values.setupDone ? "true" : "false");
         return String();
     }
 
@@ -160,6 +165,14 @@ private:
         if (strcmp(key, OS_COUNT) == 0) {
             if (!parseNumber(key, value, 1, 2, number, error)) return false;
             values.osCount = (int) number;
+            return true;
+        }
+        if (strcmp(key, SETUP_DONE) == 0) {
+            if (value != "true" && value != "false") {
+                error = String(key) + " must be true or false";
+                return false;
+            }
+            values.setupDone = (value == "true");
             return true;
         }
 

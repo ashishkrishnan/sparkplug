@@ -59,7 +59,7 @@ private:
     static constexpr const char *TAIL =
         "</table><p><button>[ save ]</button><button form=r>[ reset to defaults ]</button></p></form></fieldset>"
         "<p>$ <a href=/health>health</a><a href=/logs>logs</a>"
-        "<a href=/strategies>strategies</a><a href=/config>config</a></p>"
+        "<a href=/strategies>strategies</a><a href=/config>config</a><a href=/setup>setup</a></p>"
         "</html>";
 
     template<typename Emit>

@@ -3,6 +3,7 @@
 
 #include <WebServer.h>
 #include "../HomePage.h"
+#include "../SetupPage.h"
 #include "../../connectivity/connectivity.h"
 #include "../../core/systemmanager.h"
 #include "../../system/systeminfo.h"
@@ -11,6 +12,12 @@
 class HomeRouter {
 public:
     static void handle(WebServer &server, Connectivity &network) {
+        if (!settings.isSetupDone()) {
+            server.sendHeader("Location", "/setup");
+            server.send(303, "text/plain", "Setup needed");
+            return;
+        }
+
         HomePageStatus status;
         status.state = stateText();
         status.uptime = system_info.getUptime();
@@ -22,6 +29,15 @@ public:
         server.setContentLength(CONTENT_LENGTH_UNKNOWN);
         server.send(200, "text/html; charset=utf-8", "");
         HomePage::render(status, [&server](const char *chunk) {
+            server.sendContent(chunk, strlen(chunk));
+        });
+        server.sendContent("");
+    }
+
+    static void handleSetup(WebServer &server) {
+        server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        server.send(200, "text/html; charset=utf-8", "");
+        SetupPage::render([&server](const char *chunk) {
             server.sendContent(chunk, strlen(chunk));
         });
         server.sendContent("");
