@@ -50,6 +50,8 @@ static constexpr int PIN_POWER_SENSE = -1;
 static constexpr bool POWER_SENSE_ACTIVE_HIGH = true;
 static constexpr int POWER_SENSE_SAMPLES = 5;
 static constexpr int POWER_SENSE_SAMPLE_INTERVAL_IN_MILLIS = 10;
+// /status reuses a target reading for this long, so frequent polling does not ping every time.
+static constexpr unsigned long TARGET_STATE_MAX_AGE_IN_SECONDS = 10;
 // Each failed ping attempt blocks for ~1 second; the first reply ends the check.
 static constexpr int PING_ATTEMPTS = 2;
 

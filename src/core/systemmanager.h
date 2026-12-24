@@ -28,11 +28,50 @@ inline const char *toString(CommandResult result) {
     return "unknown";
 }
 
+struct SystemStatus {
+    bool targetOnline = false;
+    bool targetReliable = false;
+    unsigned long targetAgeSeconds = 0;
+    const char *sequenceState = "ready";
+    const char *action = nullptr;
+    long cooldownRemainingSeconds = 0;
+    bool lastBootKnown = false;
+    String lastBootOs;
+    unsigned long lastBootSecondsAgo = 0;
+    bool dualBoot = true;
+};
+
 class SystemManager {
 private:
     Power *_power = nullptr;
     Boot *_boot = nullptr;
     ISafety *_safety = nullptr;
+
+    bool _targetRead = false;
+    bool _targetOnline = false;
+    unsigned long _targetReadAt = 0;
+
+    const char *_action = nullptr;
+    bool _lastBootKnown = false;
+    String _lastBootOs;
+    unsigned long _lastBootAt = 0;
+
+    bool readTargetOnline() {
+        _targetOnline = _safety->isTargetOnline();
+        _targetReadAt = millis();
+        _targetRead = true;
+        return _targetOnline;
+    }
+
+    void startWake(String os, String strategy) {
+        _power->triggerPulse();
+        _boot->startSequence(os, strategy);
+
+        _action = "wake";
+        _lastBootKnown = true;
+        _lastBootOs = settings.isDualBoot() ? os : String(OS_NAME_PRIMARY);
+        _lastBootAt = millis();
+    }
 
 public:
     void setup(Power *power, Boot *boot, ISafety *safety) {
@@ -48,7 +87,7 @@ public:
             return CommandResult::THERMAL_UNSAFE;
         }
 
-        if (_boot->isBusy()) {
+        if (isBusy()) {
             return CommandResult::BUSY;
         }
 
@@ -57,35 +96,26 @@ public:
             return CommandResult::COOLING_DOWN;
         }
 
-        if (_safety->isTargetOnline()) {
+        if (readTargetOnline()) {
             Log.log("[Manager] Wake Skipped. Target Online");
             return CommandResult::ALREADY_ONLINE;
         }
 
         Log.log("[Manager] Target PC is offline. Executing Wake for " + os);
-        _power->triggerPulse();
-        _boot->startSequence(os, strategy);
+        startWake(os, strategy);
 
         return CommandResult::SUCCESS;
     }
 
-    /**
-     * @param force skips the cooldown period.
-     * @param hard  holds the power button until the board cuts power (for a frozen PC).
-     *              Unsaved work on the target is lost. Implies force.
-     *
-     * Deliberately not blocked by the thermal limit: shutting the PC down is what you want when things run hot.
-     */
     CommandResult triggerShutdown(String source = "Unknown", bool force = false, bool hard = false) {
         Log.log("[Manager] Shutdown Request from " + source + (hard ? " (hard power-off)" : ""));
 
-        if (_boot->isBusy()) {
+        if (isBusy()) {
             return CommandResult::BUSY;
         }
 
         if (hard) {
-            // A frozen PC does not answer ping, so only a hardware reading may veto a hard power-off.
-            if (_safety->isTargetStateReliable() && !_safety->isTargetOnline()) {
+            if (_safety->isTargetStateReliable() && !readTargetOnline()) {
                 Log.log("[Manager] Hard power-off Skipped. Target Offline");
                 return CommandResult::ALREADY_OFFLINE;
             }
@@ -94,10 +124,11 @@ public:
                     String(settings.hardPowerOffMillis()) + "ms");
             _power->startLongPress(settings.hardPowerOffMillis());
             _boot->startShutdown(settings.hardPowerOffMillis() + 5000);
+            _action = "shutdown";
             return CommandResult::SUCCESS;
         }
 
-        if (!_safety->isTargetOnline()) {
+        if (!readTargetOnline()) {
             Log.log("[Manager] Shutdown Skipped. Target Offline");
             return CommandResult::ALREADY_OFFLINE;
         }
@@ -110,8 +141,27 @@ public:
         Log.log("[Manager] Target PC is online. Executing Shutdown");
         _power->triggerPulse();
         _boot->startShutdown();
+        _action = "shutdown";
 
         return CommandResult::SUCCESS;
+    }
+
+    SystemStatus status() {
+        bool stale = (millis() - _targetReadAt) >= TARGET_STATE_MAX_AGE_IN_SECONDS * 1000;
+        if (!_targetRead || (stale && !isBusy())) readTargetOnline();
+
+        SystemStatus status;
+        status.targetOnline = _targetOnline;
+        status.targetReliable = _safety->isTargetStateReliable();
+        status.targetAgeSeconds = (millis() - _targetReadAt) / 1000;
+        status.cooldownRemainingSeconds = getCoolDownRemaining();
+        status.sequenceState = isBusy() ? "busy" : (_boot->isCoolingDown() ? "cooling_down" : "ready");
+        status.action = (isBusy() || _boot->isCoolingDown()) ? _action : nullptr;
+        status.lastBootKnown = _lastBootKnown;
+        status.lastBootOs = _lastBootOs;
+        status.lastBootSecondsAgo = _lastBootKnown ? (millis() - _lastBootAt) / 1000 : 0;
+        status.dualBoot = settings.isDualBoot();
+        return status;
     }
 
     bool isBusy() {

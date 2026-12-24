@@ -9,7 +9,12 @@ public:
 
     bool isThermalSafe() override { return thermalSafe; }
 
-    bool isTargetOnline() override { return targetOnline; }
+    int targetReads = 0;
+
+    bool isTargetOnline() override {
+        targetReads++;
+        return targetOnline;
+    }
 
     bool targetStateReliable = false;
 
