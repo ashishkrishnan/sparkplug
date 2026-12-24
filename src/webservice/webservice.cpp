@@ -6,6 +6,7 @@
 #include "routers/ShutdownRouter.h"
 #include "routers/DebugRouter.h"
 #include "routers/StrategiesRouter.h"
+#include "routers/ConfigRouter.h"
 
 WebService::WebService() : server(HTTP_PORT) {
 }
@@ -15,6 +16,14 @@ void WebService::setupWebAPI(Connectivity &network, IKeyboard &keyboard) {
     _keyboard = &keyboard;
 
     Log.log("[Webservice] WebService Starting");
+
+    server.on("/config", HTTP_GET, [this]() {
+        ConfigRouter::handleGet(server);
+    });
+
+    server.on("/config", HTTP_POST, [this]() {
+        ConfigRouter::handlePost(server);
+    });
 
     server.on("/health", HTTP_GET, [this]() {
         HealthRouter::handle(server, *_network);
