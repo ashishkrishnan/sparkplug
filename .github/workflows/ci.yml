@@ -2,20 +2,35 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the run that is still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   host-tests:
-    name: Host unit tests
-    runs-on: ubuntu-latest
+    name: Host unit tests (${{ matrix.os }}, ${{ matrix.compiler }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            compiler: g++
+          - os: ubuntu-latest
+            compiler: clang++
+          - os: macos-latest
+            compiler: clang++
     steps:
       - uses: actions/checkout@v4
       - name: Run tests
-        run: make -C test/host
+        run: make -C test/host CXX=${{ matrix.compiler }}
 
-  firmware:
-    name: Firmware build (ESP32-S3)
+  firmware-arduino:
+    name: Firmware build (Arduino CLI)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +39,12 @@ jobs:
         run: cp src/config/wifi.h.example src/config/wifi.h
 
       - uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache ESP32 core
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-esp32-3.3.7
 
       - name: Install ESP32 core and libraries
         run: |
@@ -37,3 +58,28 @@ jobs:
           --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,PSRAM=opi,PartitionScheme=default_8MB,USBMode=hwcdc"
           --warnings default
           .
+
+  firmware-platformio:
+    name: Firmware build (PlatformIO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create placeholder WiFi config
+        run: cp src/config/wifi.h.example src/config/wifi.h
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Build
+        run: pio run -e esp32-s3-devkitc-1
