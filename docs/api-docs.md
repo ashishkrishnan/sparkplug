@@ -1,5 +1,39 @@
 ## APIs docs:
 
+<br>*Homepage* : <br>`http://<sparkplug>/`
+
+A small page with the device status, wake and shutdown buttons, and a form for the runtime settings below. It uses no scripts or images and is streamed in small pieces, so it costs the device very little memory.
+
+<br>*Settings* : <br>`http://<sparkplug>/config`
+
+`GET` shows the runtime settings and their defaults (the values compiled in from `config.h`):
+
+```json
+{
+  "settings": { "boot_wait_ms": 21000, "grub_position": 5, "strategy": "standard", "target_ip": "192.168.0.10", "cooldown_s": 60, "hard_off_ms": 6000 },
+  "defaults": { "boot_wait_ms": 19000, "grub_position": 5, "strategy": "standard", "target_ip": "192.168.0.10", "cooldown_s": 60, "hard_off_ms": 6000 }
+}
+```
+
+`POST` changes one or more settings. They take effect immediately and are kept across restarts and firmware updates.
+
+```bash
+curl -d "boot_wait_ms=21000" "http://<sparkplug>/config"
+curl -d "grub_position=3" -d "strategy=hold" "http://<sparkplug>/config"
+curl -d "reset=true" "http://<sparkplug>/config"   # back to the config.h defaults
+```
+
+| Setting | Meaning | Allowed values |
+|:--------|:--------|:---------------|
+| `boot_wait_ms` | Wait after power-on before selecting the OS | 1000 to 300000 |
+| `grub_position` | Position of the secondary OS in the boot menu (top entry is 1) | 1 to 30 |
+| `strategy` | Boot strategy used when a request names none | any name from `/strategies` |
+| `target_ip` | IP address pinged to tell whether the PC is on | an IPv4 address |
+| `cooldown_s` | Cooldown after a wake or shutdown | 0 to 3600 |
+| `hard_off_ms` | How long the power button is held for `hard=true` | 4000 to 15000 |
+
+If any value is invalid, nothing is changed and the response is `400` with the reason.
+
 <br>*Wake up*
 <br> `http://<sparkplug>/wake` (default os)
 

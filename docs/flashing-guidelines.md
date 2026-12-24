@@ -29,6 +29,10 @@ static constexpr int GRUB_SECONDARY_OS_POSITION = 5;
 static const char* TARGET_PC_IP_ADDRESS = "192.168.0.10";
 ```
 
+> [!NOTE]
+> The boot menu wait, GRUB position, target IP, default strategy, cooldown and hard power-off hold time are defaults.
+> After flashing you can change them on the homepage (`http://<sparkplug>/`) or with `POST /config`. See the [API docs](api-docs.md).
+
 > [!IMPORTANT]
 > Routers have an option to permanently reserve DHCP local IP to your devices. Use to ensure that the target PC does have a new ip after the lease expiry.
 
