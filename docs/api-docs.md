@@ -4,6 +4,10 @@
 
 A small page with the device status, wake and shutdown buttons, and a form for the runtime settings below. It uses no scripts or images and is streamed in small pieces, so it costs the device very little memory.
 
+<br>*First-time setup* : <br>`http://<sparkplug>/setup`
+
+Until setup has been completed, the homepage sends you here. It asks three things: how many operating systems the PC boots, the PC's IP address, and (for two operating systems) the boot menu position and timing. You can open it again at any time; resetting the settings brings it back.
+
 <br>*Settings* : <br>`http://<sparkplug>/config`
 
 `GET` shows the runtime settings and their defaults (the values compiled in from `config.h`):
@@ -31,6 +35,8 @@ curl -d "reset=true" "http://<sparkplug>/config"   # back to the config.h defaul
 | `target_ip` | IP address pinged to tell whether the PC is on | an IPv4 address |
 | `cooldown_s` | Cooldown after a wake or shutdown | 0 to 3600 |
 | `hard_off_ms` | How long the power button is held for `hard=true` | 4000 to 15000 |
+| `os_count` | Operating systems on the target PC. With `1`, Sparkplug only presses the power button and sends no keystrokes | 1 or 2 |
+| `setup_done` | Whether first-time setup has been completed | `true` or `false` |
 
 If any value is invalid, nothing is changed and the response is `400` with the reason.
 

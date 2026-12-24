@@ -48,7 +48,7 @@ A relay on the power header has none of those dependencies, and Sparkplug can ch
 2. Copy `src/config/wifi.h.example` to `src/config/wifi.h` and fill in your WiFi.
 3. Edit `src/config/config.h`: target PC IP address, OS names and boot menu position.
 4. Flash it with the Arduino IDE or PlatformIO. See [Installation](#installation).
-5. Open `http://sparkplug.local/`. If it answers, shut the PC down and try `http://sparkplug.local/wake`.
+5. Open `http://sparkplug.local/` and answer the three setup questions. Then shut the PC down and try `http://sparkplug.local/wake`.
 
 > [!WARNING]
 > **Sparkplug has no authentication.** Anyone on your network can wake or shut down the PC, send keystrokes to it and update the firmware over WiFi.
@@ -91,7 +91,7 @@ You can copy the exact addresses from `http://<sparkplug>/health` under `virtual
 Notes:
 - The MAC address is the ESP32's, not your target PC's.
 - Your WoL app must send to UDP port **9** (some default to port 7) on the same network as the Sparkplug.
-- If you don't dual-boot, just send a standard WoL packet to the ESP32's real MAC address.
+- If you don't dual-boot, choose "one" operating system during setup and send a standard WoL packet to the ESP32's real MAC address. Sparkplug then only presses the power button and sends no keystrokes, so the USB cable is optional.
 - You can require a SecureOn password on magic packets (`WOL_REQUIRE_SECUREON_PASSWORD` in `config.h`).
 
 ---
@@ -103,6 +103,7 @@ All endpoints answer plain HTTP GET requests, so they work from a browser or `cu
 | Endpoint | Parameters | What it does |
 |:---------|:-----------|:-------------|
 | `/` | | Homepage: status, wake/shutdown buttons and a settings form. |
+| `/setup` | | First-time setup: one or two operating systems, target IP, boot menu. |
 | `/config` | setting names | Shows the runtime settings (GET) or changes them (POST). |
 | `/wake` | `os`, `strategy`, `force` | Powers on the PC and selects the OS. |
 | `/shutdown` | `force`, `hard` | Shuts the PC down. |
