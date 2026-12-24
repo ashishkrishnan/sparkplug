@@ -7,6 +7,7 @@
 #include "routers/DebugRouter.h"
 #include "routers/StrategiesRouter.h"
 #include "routers/ConfigRouter.h"
+#include "routers/HomeRouter.h"
 
 WebService::WebService() : server(HTTP_PORT) {
 }
@@ -16,6 +17,10 @@ void WebService::setupWebAPI(Connectivity &network, IKeyboard &keyboard) {
     _keyboard = &keyboard;
 
     Log.log("[Webservice] WebService Starting");
+
+    server.on("/", HTTP_GET, [this]() {
+        HomeRouter::handle(server, *_network);
+    });
 
     server.on("/config", HTTP_GET, [this]() {
         ConfigRouter::handleGet(server);

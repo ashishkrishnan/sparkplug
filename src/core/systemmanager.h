@@ -114,6 +114,10 @@ public:
         return CommandResult::SUCCESS;
     }
 
+    bool isBusy() {
+        return _boot && _boot->isBusy();
+    }
+
     long getCoolDownRemaining() {
         return _boot->getCoolDownRemaining();
     }
