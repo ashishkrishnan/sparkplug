@@ -32,6 +32,14 @@ Sparkplug sits inside your computer case, connected to the motherboard's USB and
 
 It presses the power button through a relay and types on the boot menu as a USB keyboard, so waking does not depend on the OS, network drivers or the BIOS Wake-on-LAN settings.
 
+<div align="center">
+  <img src="docs/screenshots/homepage.png" alt="Sparkplug homepage with status, wake and shutdown actions and settings" width="420" />
+  &nbsp;
+  <img src="docs/screenshots/setup.png" alt="Sparkplug first-time setup page with three questions" width="420" />
+  <br />
+  <sub>The homepage and the first-time setup, served by the ESP32 at <code>http://sparkplug.local/</code>.</sub>
+</div>
+
 <a id="why"></a>
 ## Why?
 
