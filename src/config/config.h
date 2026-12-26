@@ -77,6 +77,13 @@ static const char* API_TOKEN = "";
 #endif
 static constexpr int HTTP_PORT = 80;
 
+// Firmware updates over WiFi. Define SPARKPLUG_OTA_PASSWORD in wifi.h to require a password.
+#ifdef SPARKPLUG_OTA_PASSWORD
+static const char* OTA_PASSWORD = SPARKPLUG_OTA_PASSWORD;
+#else
+static const char* OTA_PASSWORD = "";
+#endif
+
 // Wake-on-Lan
 static constexpr int WOL_PORT = 9;
 // Optional: only accept magic packets that carry this 6-byte SecureOn password

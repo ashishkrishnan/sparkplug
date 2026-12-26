@@ -134,6 +134,18 @@ TEST(hard_power_off_holds_the_button_then_releases_it) {
     CHECK(rig.relay.log == ONE_PULSE);
 }
 
+TEST(releasing_a_held_power_button_lets_go_immediately_and_only_once) {
+    Rig rig;
+    CHECK(rig.manager.triggerShutdown("Test", false, true) == CommandResult::SUCCESS);
+
+    rig.power.release();
+    CHECK(rig.relay.log == ONE_PULSE);
+
+    FakeClock::advance(HARD_POWER_OFF_PRESS_IN_MILLIS);
+    rig.manager.update();
+    CHECK(rig.relay.log == ONE_PULSE);
+}
+
 TEST(hard_power_off_blocks_other_commands_while_the_button_is_held) {
     Rig rig;
     CHECK(rig.manager.triggerShutdown("Test", false, true) == CommandResult::SUCCESS);

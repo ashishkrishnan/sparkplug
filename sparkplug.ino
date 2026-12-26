@@ -10,6 +10,7 @@
 #include "src/time/timeprovider.h"
 #include "src/logger/EventLogger.h"
 #include <Arduino.h>
+#include <ArduinoOTA.h>
 #include "src/core/systemmanager.h"
 #include "src/config/NvsSettingsStore.h"
 
@@ -44,6 +45,10 @@ void setup() {
     time_provider.setup();
     Log.setTimeProvider([]() -> String {
         return time_provider.getFormattedTime();
+    });
+    ArduinoOTA.onStart([]() {
+        power.release();
+        Log.log("[OTA] Firmware update started, power button released");
     });
     network.setupHostName();
     safety.setup(&network, &hwPowerSense);

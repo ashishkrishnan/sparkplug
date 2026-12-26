@@ -10,4 +10,7 @@ static const char* SECRET_WIFI_PASSWORD = "<Your Wifi Password>";
 // Optional: require this token on requests that control the PC or change settings.
 // #define SPARKPLUG_API_TOKEN "change-me"
 
+// Optional: require this password for firmware updates over WiFi.
+// #define SPARKPLUG_OTA_PASSWORD "change-me"
+
 #endif //WIFICONFIG_H

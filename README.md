@@ -61,7 +61,7 @@ A relay on the power header has none of those dependencies, and Sparkplug can ch
 > [!WARNING]
 > **Sparkplug has no authentication by default.** Anyone on your network can wake or shut down the PC, send keystrokes to it and update the firmware over WiFi.
 > Keep it on a network you trust and never expose it to the internet (no port forwarding).
-> You can require a shared [API token](docs/api-docs.md#api-token-optional) for the control and settings requests.
+> You can require a shared [API token](docs/api-docs.md#api-token-optional) for the control and settings requests, and a [password for firmware updates](docs/flashing-guidelines.md#updating-over-wifi).
 
 ---
 
@@ -243,6 +243,8 @@ The [flashing guide](docs/flashing-guidelines.md) lists the advanced settings.
 ```bash
 pio run -e esp32-s3-devkitc-1 -t upload
 ```
+
+**Later updates over WiFi:** once Sparkplug is on your network, `pio run -e ota -t upload` flashes it without a cable. See [Updating over WiFi](docs/flashing-guidelines.md#updating-over-wifi).
 
 ---
 

@@ -33,6 +33,11 @@ class Power {
             _longPressDuration = durationMillis;
         }
 
+        void release() {
+            _relay->setLow();
+            _longPressActive = false;
+        }
+
         void update() {
             if (!_longPressActive) return;
             if (millis() - _longPressStart < _longPressDuration) return;

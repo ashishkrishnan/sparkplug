@@ -164,3 +164,30 @@ pio run -e esp32-s3-devkitc-1
 pio run -e esp32-s3-devkitc-1 -t upload
 pio device monitor
 ```
+
+### Updating over WiFi
+
+After the first flash over USB, Sparkplug accepts firmware updates over WiFi as `sparkplug.local`.
+
+**PlatformIO:**
+```bash
+pio run -e ota -t upload
+```
+
+**Arduino IDE:** pick the network port named `sparkplug` under **Tools → Port**, then upload as usual.
+
+When an update starts, Sparkplug releases the power button so the PC is never left with it held down. Settings and logs are kept.
+
+By default anyone on your network can update the firmware. To require a password, add this to `src/config/wifi.h` and flash once over USB:
+
+```cpp
+#define SPARKPLUG_OTA_PASSWORD "change-me"
+```
+
+Then pass it when uploading:
+
+```bash
+pio run -e ota -t upload --upload-flags=--auth=change-me
+```
+
+If an update fails and the board no longer answers, flash it over USB again.

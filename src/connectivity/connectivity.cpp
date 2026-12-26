@@ -32,6 +32,7 @@ void Connectivity::setupWifi() {
 void Connectivity::setupHostName() {
     MDNS.begin(HOSTNAME);
     ArduinoOTA.setHostname(HOSTNAME);
+    if (OTA_PASSWORD[0] != '\0') ArduinoOTA.setPassword(OTA_PASSWORD);
     ArduinoOTA.begin();
 }
 
