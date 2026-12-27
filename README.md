@@ -275,7 +275,7 @@ The hardware-independent logic (boot state machine, wake/shutdown safety checks,
 make -C test/host
 ```
 
-CI runs these tests with GCC and Clang on Linux and macOS, and builds the firmware with both the Arduino CLI and PlatformIO, on every push and pull request.
+CI runs these tests with GCC and Clang on Linux, and builds the firmware with both the Arduino CLI and PlatformIO, on every push and pull request.
 
 ## 📄 License
 
