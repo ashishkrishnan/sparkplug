@@ -1,12 +1,14 @@
 <div align="center">
 
-  <img src="sparkplug.png" alt="Sparkplug Logo" width="200" />
+  <img src="sparkplug.png" alt="Sparkplug Logo" width="120" />
 
   <h1>Sparkplug</h1>
 
   <p>
     <strong>An internal PC controller built on the ESP32-S3 for your homelab.</strong>
   </p>
+
+  <img src="docs/how-it-works.gif" alt="A wake request reaches the ESP32-S3, which presses the power button through a relay and picks the OS as a USB keyboard" width="720" />
 
   <p>
     <a href="#why">Why?</a> •
